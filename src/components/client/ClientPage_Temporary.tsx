@@ -1,38 +1,39 @@
 import ClientPageContent from "@/components/client/ClientPageContent";
 import ClientPageSearch from "@/components/client/ClientPageSearch";
-import { useClientsData } from "@/context/ClientsDataContext";
 import { ClientsDataInterface, PageSelector } from "@/types";
 import { useState } from "react";
 import { twMerge } from "tailwind-merge";
 
 export default function ClientPage_Temporary() {
-  const { clientsData } = useClientsData();
+  const [contracts, setContracts] = useState<ClientsDataInterface[]>([]);
   const [selectedOption, setSelectedOption] = useState<string>("");
-  const [searchError, setSearchError] = useState<boolean>(false);
-  const [cpf, setCpf] = useState<string>("");
+  const [searchError, setSearchError] = useState<string | null>(null);
 
-  const searchClient = clientsData
-    ?.filter((client: ClientsDataInterface) => {
-      if (cpf.indexOf(client.cpf) >= 0) {
-        return client.cpf;
-      }
-    })
-    .filter((client) => {
-      return !selectedOption || client.contractNumber === selectedOption;
-    });
+  const searchClient = contracts.filter((client) => !selectedOption || client.contractNumber === selectedOption);
 
-  const handleError = () => {
-    if (searchClient?.length === 0) {
-      setSearchError(true);
-    } else {
-      setSearchError(false);
+  const handleSearch = async (cpf: string, birth: string) => {
+    setSearchError(null);
+    try {
+      const response = await fetch("/api/client-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cpf, birth }),
+      });
+      if (!response.ok) throw new Error(`Erro ${response.status} na consulta`);
+
+      const found: ClientsDataInterface[] = await response.json();
+      setContracts(found);
+      if (found.length === 0) setSearchError("CPF ou data de nascimento inválidos");
+    } catch (error) {
+      console.error(error);
+      setSearchError("Não foi possível consultar agora, tente novamente");
     }
   };
 
   const handleResetOptions = () => {
-    setCpf("");
+    setContracts([]);
     setSelectedOption("");
-    setSearchError(false);
+    setSearchError(null);
   };
 
   return (
@@ -45,7 +46,7 @@ export default function ClientPage_Temporary() {
         />
       ) : (
         searchClient?.length === 0 && (
-          <ClientPageSearch searchError={searchError} handleError={handleError} cpf={cpf} setCpf={setCpf} />
+          <ClientPageSearch searchError={searchError} handleSearch={handleSearch} />
         )
       )}
 

@@ -14,10 +14,11 @@ export function PhotosDataContextProvider(props: React.PropsWithChildren) {
   const [photosData, setPhotosData] = useState<PhotosDataInterface[] | null>(null);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_PHOTOS_API_LINK}`, {
-      method: "GET",
-    })
-      .then((res) => res.json())
+    fetch("/api/photos")
+      .then((res) => {
+        if (!res.ok) throw new Error(`Erro ${res.status} ao carregar fotos`);
+        return res.json();
+      })
       .then((data: PhotosDataInterface[]) => {
         setPhotosData(data);
       })

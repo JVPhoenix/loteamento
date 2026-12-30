@@ -1,4 +1,4 @@
-import { LotesDataInterface, Methods } from "@/types";
+import { LotesDataInterface, Methods, StatusResponses } from "@/types";
 import React, { createContext, useContext, useState, useEffect, Dispatch } from "react";
 
 // INTERFACE FOR SUBMITS
@@ -42,10 +42,11 @@ export function LotesDataContextProvider(loteInfos: React.PropsWithChildren) {
   const [lotesResponseData, setLotesResponseData] = useState<number>(0);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_LOTES_API_LINK}`, {
-      method: "GET",
-    })
-      .then((res) => res.json())
+    fetch("/api/lotes")
+      .then((res) => {
+        if (!res.ok) throw new Error(`Erro ${res.status} ao carregar lotes`);
+        return res.json();
+      })
       .then((data: LotesDataInterface[]) => {
         setLotesData(data);
       })
@@ -53,16 +54,19 @@ export function LotesDataContextProvider(loteInfos: React.PropsWithChildren) {
   }, [lotesResponseData]);
 
   const handleSubmit = (loteInfos: LotesInfosSUBMIT, methodSelection: Methods) => {
-    fetch(`${process.env.NEXT_PUBLIC_LOTES_API_LINK}`, {
+    // Zera antes de enviar, para que duas respostas iguais seguidas sejam percebidas pelas telas
+    setLotesResponseData(StatusResponses.Loading);
+    fetch("/api/lotes", {
       method: methodSelection,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(loteInfos),
     })
       .then((response) => {
-        setLotesResponseData(response.status);
+        setLotesResponseData(response.ok ? StatusResponses.Success : StatusResponses.Failure);
       })
       .catch((error) => {
         console.log(error);
+        setLotesResponseData(StatusResponses.Failure);
       });
   };
 

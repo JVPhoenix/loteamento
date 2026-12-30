@@ -1,4 +1,6 @@
-import { ClientsDataInterface, Methods } from "@/types";
+import { ClientsDataInterface, Methods, StatusResponses } from "@/types";
+import { useUser } from "@auth0/nextjs-auth0/client";
+import { usePathname } from "next/navigation";
 import React, { createContext, useContext, useState, useEffect, Dispatch } from "react";
 
 interface ClientsSUBMIT {
@@ -48,12 +50,23 @@ export function ClientsDataContextProvider(props: React.PropsWithChildren) {
   const [clientsData, setClientsData] = useState<ClientsDataInterface[] | null>(null);
   const [clientsResponseData, setClientsResponseData] = useState<number>(0);
 
+  // Só a área administrativa carrega clientes. Quem pode ver é decidido no servidor.
+  const { user } = useUser();
+  const pathname = usePathname();
+  const canLoad = !!user && !!pathname?.startsWith("/admin");
+
   useEffect(() => {
+    if (!canLoad) {
+      setClientsData(null);
+      return;
+    }
+
     const fetchClients = () => {
-      fetch(`${process.env.NEXT_PUBLIC_CLIENTS_API_LINK}`, {
-        method: "GET",
-      })
-        .then((res) => res.json())
+      fetch("/api/clients")
+        .then((res) => {
+          if (!res.ok) throw new Error(`Erro ${res.status} ao carregar clientes`);
+          return res.json();
+        })
         .then((data: ClientsDataInterface[]) => {
           setClientsData(data);
         })
@@ -64,19 +77,22 @@ export function ClientsDataContextProvider(props: React.PropsWithChildren) {
     const interval = setInterval(fetchClients, 5000);
 
     return () => clearInterval(interval);
-  }, [clientsResponseData]);
+  }, [clientsResponseData, canLoad]);
 
   const handleSubmit = (clientInfos: ClientsSUBMIT, methodSelection: Methods) => {
-    fetch(`${process.env.NEXT_PUBLIC_CLIENTS_API_LINK}`, {
+    // Zera antes de enviar, para que duas respostas iguais seguidas sejam percebidas pelas telas
+    setClientsResponseData(StatusResponses.Loading);
+    fetch("/api/clients", {
       method: methodSelection,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(clientInfos),
     })
       .then((response) => {
-        setClientsResponseData(response.status);
+        setClientsResponseData(response.ok ? StatusResponses.Success : StatusResponses.Failure);
       })
       .catch((error) => {
         console.log(error);
+        setClientsResponseData(StatusResponses.Failure);
       });
   };
 
