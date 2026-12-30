@@ -13,6 +13,7 @@ export interface ContractSurcharge {
   amount: number;
   from: number;
   to?: number | null;
+  readjust?: boolean | null; // sobe 5% a cada 12 parcelas, contadas a partir de "from"
 }
 
 // Particularidades do contrato. Sem elas: parcelas mensais, com reajuste anual.
@@ -81,7 +82,11 @@ function amountDue(contract: ContractData, installment: number, priceAs = instal
   const { plan, rules } = contract;
   const extra = (rules?.surcharges ?? [])
     .filter(({ from, to }) => installment >= from && installment <= (to ?? plan))
-    .reduce((total, { amount }) => total + amount, 0);
+    .reduce(
+      (total, { amount, from, readjust }) =>
+        total + amount * (readjust ? YEARLY_READJUST ** Math.max(0, contractYear(priceAs - from + 1)) : 1),
+      0,
+    );
   return installmentValue(financedPrice(contract), plan, priceAs, rules?.noReadjust) + extra;
 }
 
@@ -138,7 +143,10 @@ export function isValidRules(rules: unknown): rules is ContractRules {
       (Array.isArray(surcharges) &&
         surcharges.every(
           (item) =>
-            isAmount(item?.amount) && isWhole(item.from, 1) && (item.to == null || isWhole(item.to, item.from)),
+            isAmount(item?.amount) &&
+            isWhole(item.from, 1) &&
+            (item.to == null || isWhole(item.to, item.from)) &&
+            (item.readjust == null || typeof item.readjust === "boolean"),
         )))
   );
 }
@@ -156,9 +164,9 @@ export function describeRules(rules?: ContractRules | null): string[] {
   if (dueDay) lines.push(`Vencimento alterado para o dia ${dueDay}`);
   if (noReadjust) lines.push("Sem reajuste anual");
   if (deferredMonths) lines.push(`Parcelas adiadas em ${deferredMonths} ${deferredMonths === 1 ? "mês" : "meses"}`);
-  for (const { amount, from, to } of surcharges) {
+  for (const { amount, from, to, readjust } of surcharges) {
     const range = to === from ? `na parcela ${from}` : `da parcela ${from} até a ${to ?? "última"}`;
-    lines.push(`Adicional de ${currency(amount)} ${range}`);
+    lines.push(`Adicional de ${currency(amount)} ${range}${readjust ? ", com reajuste anual" : ""}`);
   }
   if (balance) lines.push(balance > 0 ? `Saldo avulso a pagar: ${currency(balance)}` : `Crédito do cliente: ${currency(-balance)}`);
   return lines;

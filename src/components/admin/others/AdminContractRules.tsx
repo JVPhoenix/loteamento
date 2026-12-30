@@ -64,6 +64,15 @@ export default function AdminContractRules({ rules, onChange }: AdminContractRul
           {numberInput("Adicional em R$", item.amount, (amount) => editSurcharge(index, { amount }), "0.01")}
           {numberInput("Da parcela", item.from, (from) => editSurcharge(index, { from }))}
           {numberInput("Até a (vazio = última)", item.to, (to) => editSurcharge(index, { to }))}
+          <label className="flex items-center gap-2 text-sm font-bold p-2">
+            <input
+              type="checkbox"
+              className="w-5 h-5"
+              checked={!!item.readjust}
+              onChange={(e) => editSurcharge(index, { readjust: e.target.checked || undefined })}
+            />
+            Com reajuste anual
+          </label>
           <Button
             className="p-2 hover:text-red-500 hover:border-red-500"
             onClick={() => setSurcharges(surcharges.filter((_, i) => i !== index))}

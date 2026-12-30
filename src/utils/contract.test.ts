@@ -150,6 +150,14 @@ test("adicional entra só nas parcelas combinadas e não é reajustado", () => {
   near(debtBalance(untilEnd, day("2026-01-20")), 2 * 1102.5 + 200);
 });
 
+test("adicional com reajuste sobe 5% a cada 12 parcelas dele", () => {
+  const rules = { surcharges: [{ amount: 100, from: 5, readjust: true }] };
+  // 16ª: 1050 + 100; 17ª: 1050 + 105
+  near(overdueAmount(contract(15, { rules }), day("2027-06-11")), 1050 + 100 + 1050 + 105);
+  // Próxima é a 3ª, antes do adicional começar: 32 parcelas com o adicional ainda sem reajuste
+  near(debtBalance(contract(2, { rules }), day("2026-01-20")), 34000 + 3200);
+});
+
 test("saldo avulso soma na dívida, crédito desconta, e nenhum conta como atraso", () => {
   const today = day("2026-01-20");
   near(debtBalance(contract(35, { rules: { balance: 300 } }), today), 1102.5 + 300);
@@ -182,6 +190,7 @@ test("regras inválidas são recusadas", () => {
     { interval: 1.5 },
     { dueDay: 32 },
     { surcharges: [null] },
+    { surcharges: [{ amount: 10, from: 1, readjust: "sim" }] },
     { surcharges: [{}] },
     { deferredMonths: -1 },
     { balance: NaN },
