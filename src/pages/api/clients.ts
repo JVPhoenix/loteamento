@@ -1,5 +1,6 @@
 import { callApi, getRoles, hasRole, MANAGERS, STAFF, withErrors } from "@/server/loteamentoApi";
 import { UserRoles } from "@/types";
+import { isValidRules } from "@/utils/contract";
 
 const url = process.env.NEXT_PUBLIC_CLIENTS_API_LINK;
 
@@ -14,6 +15,8 @@ export default withErrors(async (req, res) => {
     const { status, data } = await callApi(url);
     return res.status(status).json(data);
   }
+
+  if (body?.rules != null && !isValidRules(body.rules)) return res.status(400).end();
 
   if (method === "PUT") {
     if (typeof body?.id !== "string") return res.status(400).end();

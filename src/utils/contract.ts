@@ -8,12 +8,30 @@
 const MONTHS_PER_YEAR = 12;
 const YEARLY_READJUST = 1.05;
 
+// Valor somado às parcelas de "from" até "to" (sem "to": até a última)
+export interface ContractSurcharge {
+  amount: number;
+  from: number;
+  to?: number | null;
+}
+
+// Particularidades do contrato. Sem elas: parcelas mensais, com reajuste anual.
+export interface ContractRules {
+  interval?: number | null; // meses entre as parcelas
+  dueDay?: number | null; // novo dia de vencimento, no mesmo mês de antes
+  noReadjust?: boolean | null;
+  deferredMonths?: number | null; // meses que as parcelas foram adiadas por acordo
+  balance?: number | null; // saldo avulso: positivo é dívida do cliente, negativo é crédito
+  surcharges?: ContractSurcharge[];
+}
+
 export interface ContractData {
   price: number;
   entrance?: number | null;
   plan: number;
   startDate: string;
   paymentList: string[];
+  rules?: ContractRules | null;
 }
 
 // monthIndex: meses contados desde o ano 0, para somar meses sem depender de Date
@@ -29,18 +47,24 @@ export function startDateFromFirstInstallment(firstInstallment: string): string 
   return `${pad(day)}-${pad((base % 12) + 1)}-${Math.floor(base / 12)}`;
 }
 
-export function installmentDueDate(startDate: string, installment: number): Date {
+// Vencimento da parcela N. O intervalo conta a partir da 1ª parcela, e o adiamento vale para todas:
+// só as parcelas em aberto importam, então não é preciso saber quando o acordo foi feito.
+export function installmentDueDate(
+  { startDate, rules }: Pick<ContractData, "startDate" | "rules">,
+  installment: number,
+): Date {
   const [day, month, year] = startDate.split("-").map(Number);
-  const target = year * 12 + (month - 1) + installment;
-  return new Date(Math.floor(target / 12), target % 12, Math.min(day, lastDayOfMonth(target)));
+  const months = 1 + (installment - 1) * (rules?.interval || 1) + (rules?.deferredMonths || 0);
+  const target = year * 12 + (month - 1) + months;
+  return new Date(Math.floor(target / 12), target % 12, Math.min(rules?.dueDay || day, lastDayOfMonth(target)));
 }
 
 // Cliente sem pagamentos é salvo com a lista [""]
 export const paidInstallments = (paymentList: string[]) => paymentList.filter(Boolean).length;
 
-// À vista (plano 0) ou com todas as parcelas pagas
-export const isPaidOff = ({ plan, paymentList }: Pick<ContractData, "plan" | "paymentList">) =>
-  plan === 0 || paidInstallments(paymentList) >= plan;
+// À vista (plano 0) ou com todas as parcelas pagas, e sem saldo avulso a pagar
+export const isPaidOff = ({ plan, paymentList, rules }: Pick<ContractData, "plan" | "paymentList" | "rules">) =>
+  (plan === 0 || paidInstallments(paymentList) >= plan) && !((rules?.balance ?? 0) > 0);
 
 // O preço já inclui a entrada padrão de 10%. Com outra entrada, ela é descontada do valor a prazo.
 export const financedPrice = ({ price, entrance }: Pick<ContractData, "price" | "entrance">) =>
@@ -49,8 +73,17 @@ export const financedPrice = ({ price, entrance }: Pick<ContractData, "price" | 
 const contractYear = (installment: number) => Math.floor((installment - 1) / MONTHS_PER_YEAR);
 
 // Valor da parcela N: a cada 12 parcelas, o restante da dívida é reajustado em 5%
-export const installmentValue = (financed: number, plan: number, installment: number) =>
-  plan > 0 ? (financed / plan) * YEARLY_READJUST ** contractYear(installment) : 0;
+export const installmentValue = (financed: number, plan: number, installment: number, noReadjust?: boolean | null) =>
+  plan > 0 ? (financed / plan) * (noReadjust ? 1 : YEARLY_READJUST ** contractYear(installment)) : 0;
+
+// Parcela N com os adicionais. "priceAs" é a parcela que define o reajuste já aplicado.
+function amountDue(contract: ContractData, installment: number, priceAs = installment): number {
+  const { plan, rules } = contract;
+  const extra = (rules?.surcharges ?? [])
+    .filter(({ from, to }) => installment >= from && installment <= (to ?? plan))
+    .reduce((total, { amount }) => total + amount, 0);
+  return installmentValue(financedPrice(contract), plan, priceAs, rules?.noReadjust) + extra;
+}
 
 // Parcelas vencidas e não pagas. A parcela só fica atrasada no dia seguinte ao vencimento.
 export function overdueInstallments(contract: ContractData, today = new Date()): number {
@@ -59,7 +92,7 @@ export function overdueInstallments(contract: ContractData, today = new Date()):
   let overdue = 0;
   while (
     paid + overdue < contract.plan &&
-    installmentDueDate(contract.startDate, paid + overdue + 1) < startOfToday
+    installmentDueDate(contract, paid + overdue + 1) < startOfToday
   ) {
     overdue++;
   }
@@ -67,24 +100,66 @@ export function overdueInstallments(contract: ContractData, today = new Date()):
 }
 
 export function overdueAmount(contract: ContractData, today = new Date()): number {
-  const financed = financedPrice(contract);
   const paid = paidInstallments(contract.paymentList);
   let total = 0;
   for (let i = 1; i <= overdueInstallments(contract, today); i++) {
-    total += installmentValue(financed, contract.plan, paid + i);
+    total += amountDue(contract, paid + i);
   }
   return total;
 }
 
 // Soma das parcelas em aberto, com os reajustes já aplicados até a próxima parcela a vencer.
-// Reajustes futuros não entram.
+// Reajustes futuros não entram. O saldo avulso entra só aqui, porque não tem vencimento.
 export function debtBalance(contract: ContractData, today = new Date()): number {
-  const financed = financedPrice(contract);
   const paid = paidInstallments(contract.paymentList);
   const next = Math.min(paid + overdueInstallments(contract, today) + 1, contract.plan);
-  let total = 0;
+  let total = contract.rules?.balance ?? 0;
   for (let installment = paid + 1; installment <= contract.plan; installment++) {
-    total += installmentValue(financed, contract.plan, Math.min(installment, next));
+    total += amountDue(contract, installment, Math.min(installment, next));
   }
   return total;
+}
+
+const isWhole = (value: unknown, min: number) => Number.isInteger(value) && (value as number) >= min;
+const isAmount = (value: unknown) => typeof value === "number" && Number.isFinite(value);
+
+// Confere as regras antes de gravar. Usada no formulário e no servidor.
+export function isValidRules(rules: unknown): rules is ContractRules {
+  if (typeof rules !== "object" || rules === null) return false;
+  const { interval, dueDay, noReadjust, deferredMonths, balance, surcharges, ...unknown } = rules as ContractRules;
+  return (
+    Object.keys(unknown).length === 0 &&
+    (interval == null || (isWhole(interval, 1) && interval <= 12)) &&
+    (dueDay == null || (isWhole(dueDay, 1) && dueDay <= 31)) &&
+    (noReadjust == null || typeof noReadjust === "boolean") &&
+    (deferredMonths == null || isWhole(deferredMonths, 0)) &&
+    (balance == null || isAmount(balance)) &&
+    (surcharges === undefined ||
+      (Array.isArray(surcharges) &&
+        surcharges.every(
+          (item) =>
+            isAmount(item?.amount) && isWhole(item.from, 1) && (item.to == null || isWhole(item.to, item.from)),
+        )))
+  );
+}
+
+// Sem nenhuma regra preenchida, o contrato é salvo como comum
+export const cleanRules = (rules: ContractRules) => (describeRules(rules).length ? rules : null);
+
+const currency = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+export function describeRules(rules?: ContractRules | null): string[] {
+  if (!rules) return [];
+  const { interval, dueDay, noReadjust, deferredMonths, balance, surcharges = [] } = rules;
+  const lines: string[] = [];
+  if (interval && interval > 1) lines.push(`Uma parcela a cada ${interval} meses`);
+  if (dueDay) lines.push(`Vencimento alterado para o dia ${dueDay}`);
+  if (noReadjust) lines.push("Sem reajuste anual");
+  if (deferredMonths) lines.push(`Parcelas adiadas em ${deferredMonths} ${deferredMonths === 1 ? "mês" : "meses"}`);
+  for (const { amount, from, to } of surcharges) {
+    const range = to === from ? `na parcela ${from}` : `da parcela ${from} até a ${to ?? "última"}`;
+    lines.push(`Adicional de ${currency(amount)} ${range}`);
+  }
+  if (balance) lines.push(balance > 0 ? `Saldo avulso a pagar: ${currency(balance)}` : `Crédito do cliente: ${currency(-balance)}`);
+  return lines;
 }

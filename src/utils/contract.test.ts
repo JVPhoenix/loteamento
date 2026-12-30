@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  cleanRules,
   debtBalance,
   financedPrice,
   installmentDueDate,
   installmentValue,
   isPaidOff,
+  isValidRules,
   overdueAmount,
   overdueInstallments,
   startDateFromFirstInstallment,
@@ -28,7 +30,7 @@ test("a 1ª parcela vence na data informada, em todos os dias de 4 anos", () => 
   for (let date = new Date(2024, 0, 1); date.getFullYear() < 2028; date.setDate(date.getDate() + 1)) {
     const [d, m, y] = br(date).split("/");
     const startDate = startDateFromFirstInstallment(`${y}-${m}-${d}`);
-    assert.equal(br(installmentDueDate(startDate, 1)), `${d}/${m}/${y}`);
+    assert.equal(br(installmentDueDate({ startDate }, 1)), `${d}/${m}/${y}`);
   }
 });
 
@@ -39,9 +41,9 @@ test("data-base: dia 1º, virada de ano e dia que não existe no mês anterior",
 });
 
 test("vencimento no dia 31 usa o último dia dos meses curtos e depois volta ao 31", () => {
-  const dates = [1, 2, 3, 12, 13].map((n) => br(installmentDueDate("31-12-2025", n)));
+  const dates = [1, 2, 3, 12, 13].map((n) => br(installmentDueDate({ startDate: "31-12-2025" }, n)));
   assert.deepEqual(dates, ["31/01/2026", "28/02/2026", "31/03/2026", "31/12/2026", "31/01/2027"]);
-  assert.equal(br(installmentDueDate("31-12-2027", 2)), "29/02/2028");
+  assert.equal(br(installmentDueDate({ startDate: "31-12-2027" }, 2)), "29/02/2028");
 });
 
 test("parcela só atrasa no dia seguinte ao vencimento, a qualquer hora do dia", () => {
@@ -104,4 +106,90 @@ test("saldo devedor inclui os reajustes já aplicados", () => {
   near(debtBalance(contract(0, { plan: 0 }), today), 0);
   // Pagou 11 e a próxima a vencer é a 15ª: 1 parcela de 1000 e 24 de 1050
   near(debtBalance(contract(11), day("2027-03-11")), 1000 + 24 * 1050);
+});
+
+test("parcela a cada 6 meses", () => {
+  // 30/04 e 30/10 de cada ano, com 8 parcelas pagas
+  const half = contract(8, { plan: 12, startDate: "30-03-2023", rules: { interval: 6 } });
+  assert.deepEqual([1, 2, 3, 9].map((n) => br(installmentDueDate(half, n))), [
+    "30/04/2023",
+    "30/10/2023",
+    "30/04/2024",
+    "30/04/2027",
+  ]);
+  assert.equal(overdueInstallments(half, day("2027-04-30")), 0);
+  assert.equal(overdueInstallments(half, day("2027-05-01")), 1);
+  assert.equal(overdueInstallments(half, day("2027-10-31")), 2);
+});
+
+test("acordo que joga as parcelas para o fim", () => {
+  const agreed = contract(17, { startDate: "05-10-2023", plan: 48, rules: { deferredMonths: 8 } });
+  assert.equal(br(installmentDueDate(agreed, 18)), "05/12/2025");
+  assert.equal(overdueInstallments(agreed, day("2025-12-05")), 0);
+  assert.equal(overdueInstallments(agreed, day("2025-12-06")), 1);
+});
+
+test("novo dia de vencimento", () => {
+  const moved = contract(10, { startDate: "25-01-2026", plan: 60, rules: { dueDay: 10 } });
+  assert.equal(br(installmentDueDate(moved, 1)), "10/02/2026");
+  assert.equal(br(installmentDueDate({ startDate: "10-01-2026", rules: { dueDay: 30 } }, 1)), "28/02/2026");
+});
+
+test("contrato sem reajuste mantém a parcela fixa", () => {
+  const fixed = contract(24, { rules: { noReadjust: true } });
+  near(debtBalance(fixed, day("2026-01-20")), 12000);
+  near(overdueAmount(fixed, day("2028-03-11")), 2000);
+});
+
+test("adicional entra só nas parcelas combinadas e não é reajustado", () => {
+  const extra = contract(11, { rules: { surcharges: [{ amount: 100, from: 12, to: 13 }] } });
+  // 12ª: 1000 + 100; 13ª: 1050 + 100; 14ª: 1050
+  near(overdueAmount(extra, day("2027-03-11")), 3300);
+  near(debtBalance(extra, day("2026-01-20")), 25000 + 200);
+  const untilEnd = contract(34, { rules: { surcharges: [{ amount: 100, from: 14 }] } });
+  near(debtBalance(untilEnd, day("2026-01-20")), 2 * 1102.5 + 200);
+});
+
+test("saldo avulso soma na dívida, crédito desconta, e nenhum conta como atraso", () => {
+  const today = day("2026-01-20");
+  near(debtBalance(contract(35, { rules: { balance: 300 } }), today), 1102.5 + 300);
+  near(debtBalance(contract(35, { rules: { balance: -100 } }), today), 1102.5 - 100);
+  assert.equal(overdueAmount(contract(35, { rules: { balance: 300 } }), today), 0);
+  assert.equal(isPaidOff(contract(36, { rules: { balance: 300 } })), false);
+  assert.equal(isPaidOff(contract(36, { rules: { balance: -100 } })), true);
+});
+
+test("regras vazias não mudam nada", () => {
+  const today = day("2028-06-15");
+  const empty = { interval: null, noReadjust: null, deferredMonths: null, balance: null, surcharges: [] };
+  for (const paid of [0, 11, 24, 36]) {
+    for (const rules of [null, {}, empty]) {
+      assert.equal(overdueInstallments(contract(paid, { rules }), today), overdueInstallments(contract(paid), today));
+      near(debtBalance(contract(paid, { rules }), today), debtBalance(contract(paid), today));
+    }
+  }
+  assert.equal(cleanRules(empty), null);
+  assert.equal(cleanRules({ interval: 1 }), null);
+});
+
+test("regras inválidas são recusadas", () => {
+  assert.ok(isValidRules({}));
+  assert.ok(isValidRules({ interval: 6, balance: -158.76, surcharges: [{ amount: 450, from: 13, to: 13 }] }));
+  const invalid = [
+    null,
+    "texto",
+    { interval: 0 },
+    { interval: 1.5 },
+    { dueDay: 32 },
+    { surcharges: [null] },
+    { surcharges: [{}] },
+    { deferredMonths: -1 },
+    { balance: NaN },
+    { balance: "10" },
+    { noReadjust: "sim" },
+    { surcharges: [{ amount: 10, from: 5, to: 4 }] },
+    { surcharges: [{ amount: 10, from: 0 }] },
+    { outro: 1 },
+  ];
+  invalid.forEach((rules) => assert.equal(isValidRules(rules), false, JSON.stringify(rules)));
 });

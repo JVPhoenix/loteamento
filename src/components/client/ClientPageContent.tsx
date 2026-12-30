@@ -29,7 +29,7 @@ import ClientCheckExpire from "./ClientCheckExpire";
 import { Button } from "../utils/Button";
 import ClientPagePaymentList from "./ClientPagePaymentList";
 import { useUser } from "@auth0/nextjs-auth0/client";
-import { debtBalance, financedPrice, installmentDueDate, paidInstallments } from "@/utils/contract";
+import { debtBalance, describeRules, financedPrice, installmentDueDate, paidInstallments } from "@/utils/contract";
 
 interface ClientPageInfoInterface {
   data: ClientsDataInterface;
@@ -54,12 +54,13 @@ export default function ClientPageContent(props: ClientPageInfoInterface) {
     });
   };
 
-  const dueDay = Number(props.data.startDate.split("-")[0]);
+  const dueDay = props.data.rules?.dueDay || Number(props.data.startDate.split("-")[0]);
+  const rules = describeRules(props.data.rules);
   const paidParcels = paidInstallments(props.data.paymentList);
   const totalPrice = financedPrice(props.data);
 
   const lastMonthPaid = paidParcels
-    ? installmentDueDate(props.data.startDate, paidParcels)
+    ? installmentDueDate(props.data, paidParcels)
         .toLocaleString("pt-BR", { month: "long", year: "numeric" })
         .replace(/^\w/, (c) => c.toUpperCase())
     : "Nenhum";
@@ -150,6 +151,26 @@ export default function ClientPageContent(props: ClientPageInfoInterface) {
               </h1>
             </Button>
           ) : null}
+
+          {rules.length > 0 && (
+            <div className="text-yellow-400 text-center leading-tight pb-3">
+              <b>Regras deste contrato:</b>
+              <ul>
+                {rules.map((rule) => (
+                  <li key={rule}>{rule}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {props.page === PageSelector.AdminSearch &&
+            (checkRoles(UserRoles.Admins) || checkRoles(UserRoles.Employee)) && (
+              <Button
+                className="mb-2"
+                onClick={() => props.handleActionType?.(Methods.Rules_EDIT, "OptionConfirm")}
+              >
+                {rules.length > 0 ? "Editar regras do contrato" : "Adicionar regras do contrato"}
+              </Button>
+            )}
 
           <div
             className={twMerge(
@@ -324,9 +345,7 @@ export default function ClientPageContent(props: ClientPageInfoInterface) {
                     </div>
                     <h1>
                       <b>Saldo Devedor: </b>R${" "}
-                      {props.data.plan === 0
-                        ? 0
-                        : convertValueToString(debtBalance(props.data))}
+                      {convertValueToString(debtBalance(props.data))}
                     </h1>
                   </div>
                   <div className="flex leading-tight items-center gap-1">

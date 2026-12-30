@@ -40,6 +40,8 @@ export default function AdminReadjust(props: AdminReadjustInterface) {
     }
   };
 
+  const noReadjust = props.page === PageSelector.AdminReadjustClient && props.client?.rules?.noReadjust;
+
   const localeString = (value: number) => {
     return value.toLocaleString("pt-br", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
@@ -108,7 +110,8 @@ export default function AdminReadjust(props: AdminReadjustInterface) {
             <PlanIcon className="" width={40} plan={installment.monthsAccumulated} fill="white" />
             <h1 className="text-white text-lg response:text-xl font-bold">{ordinalPlansNames[index]} Ano:</h1>
             <h1 className="text-white text-lg response:text-xl font-thin">
-              {installment.months}x de R$ {localeString(installmentValue(price(), plan(), installment.monthsAccumulated))}
+              {installment.months}x de R$ {" "}
+              {localeString(installmentValue(price(), plan(), installment.monthsAccumulated, noReadjust))}
             </h1>
           </div>
         ))}

@@ -1,4 +1,5 @@
-import { startDateFromFirstInstallment } from "@/utils/contract";
+import { cleanRules, ContractRules, isValidRules, startDateFromFirstInstallment } from "@/utils/contract";
+import AdminContractRules from "@/components/admin/others/AdminContractRules";
 import AdminNewClientInfos from "@/components/admin/others/AdminNewClientInfos";
 import AdminSearchFilters from "@/components/admin/others/AdminSearchFilters";
 import ProductsSelect from "@/components/products/ProductsSelect";
@@ -65,6 +66,7 @@ export default function NewClient() {
 
   const [standard, setStandard] = useState<boolean>(true);
   const [obs, setObs] = useState<string | null>(null);
+  const [rules, setRules] = useState<ContractRules>({});
   const [digitalContract, setDigitalContract] = useState<string>("");
 
   const [allDataInserted, setAllDataInserted] = useState<boolean>(false);
@@ -91,7 +93,8 @@ export default function NewClient() {
     startDate !== "" &&
     selectedItem !== null &&
     (!standardPrice ? differentPrice !== "" : true) &&
-    (!standardEntrance ? entrance !== "" : true)
+    (!standardEntrance ? entrance !== "" : true) &&
+    isValidRules(rules)
       ? setAllDataInserted(true)
       : setAllDataInserted(false);
   }, [
@@ -108,6 +111,7 @@ export default function NewClient() {
     standardPrice,
     differentPrice,
     digitalContract,
+    rules,
   ]);
 
   // EXTRAS
@@ -134,6 +138,7 @@ export default function NewClient() {
     setStandardPrice(false);
     setStandardEntrance(true);
     setObs("");
+    setRules({});
     setDigitalContract("");
     setSelectedItem(null);
     setStage(null);
@@ -329,6 +334,13 @@ export default function NewClient() {
                             setAnyDataInserted={setAnyDataInserted}
                           />
 
+                          <details className="mb-5">
+                            <summary className="text-sm font-bold text-center cursor-pointer mb-4">
+                              Regras próprias deste contrato (opcional)
+                            </summary>
+                            <AdminContractRules rules={rules} onChange={setRules} />
+                          </details>
+
                           {/* SENT BUTTON */}
                           <div className="flex flex-col gap-2 items-center">
                             <div
@@ -370,6 +382,7 @@ export default function NewClient() {
                                         ? parseFloat(entrance.replace("R$", "").replaceAll(".", "").replace(",", "."))
                                         : null,
                                       obs,
+                                      rules: cleanRules(rules),
                                     },
                                     Methods.POST
                                   );
@@ -387,7 +400,7 @@ export default function NewClient() {
                               )}
                             >
                               <b>ERRO!</b>
-                              <h1>Um ou mais campos estão em branco, complete todos os campos.</h1>
+                              <h1>Um ou mais campos estão em branco ou inválidos, confira todos os campos.</h1>
                             </div>
                           </div>
                         </>

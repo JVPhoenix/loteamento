@@ -1,11 +1,15 @@
 import { twMerge } from "tailwind-merge";
 import { ExpireIcon } from "../utils/Icons";
 import { ClientsDataInterface } from "@/types";
-import { isPaidOff, overdueAmount, overdueInstallments } from "@/utils/contract";
+import { describeRules, isPaidOff, overdueAmount, overdueInstallments } from "@/utils/contract";
 
 export default function ClientCheckExpire({ data }: { data: ClientsDataInterface }) {
   const paidOff = isPaidOff(data);
   const overdue = overdueInstallments(data);
+  // Contrato especial só tem a situação calculada quando as regras dele estão preenchidas
+  const uncalculated = !data.standard && !describeRules(data.rules).length;
+  const [one, many] =
+    (data.rules?.interval ?? 1) > 1 ? ["Parcela ATRASADA", "Parcelas ATRASADAS"] : ["Mês ATRASADO", "Meses ATRASADOS"];
 
   return (
     <div className="flex flex-col w-full m-auto items-center gap-2 py-3 response:px-0">
@@ -26,7 +30,7 @@ export default function ClientCheckExpire({ data }: { data: ClientsDataInterface
           <b>Status: </b>
           {!data.status ? (
             "CLIENTE DESISTENTE"
-          ) : !data.standard ? (
+          ) : uncalculated ? (
             "CLIENTE ESPECIAL"
           ) : paidOff ? (
             "QUITADO"
@@ -35,8 +39,7 @@ export default function ClientCheckExpire({ data }: { data: ClientsDataInterface
           ) : (
             <>
               VENCIDO <br />
-              {overdue} {overdue === 1 ? "Mês" : "Meses"}
-              <b> {overdue === 1 ? "ATRASADO" : "ATRASADOS"}</b>
+              {overdue} <b>{overdue === 1 ? one : many}</b>
               <br />
               <b>Total: </b>
               {overdueAmount(data).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}

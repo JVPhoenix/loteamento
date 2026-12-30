@@ -1,3 +1,5 @@
+import type { ContractRules } from "@/utils/contract";
+
 import { Dispatch, SetStateAction } from "react";
 
 export enum PageSelector {
@@ -82,6 +84,7 @@ export interface ClientsDataInterface {
   obs?: string;
   standard: boolean;
   status: boolean;
+  rules?: ContractRules | null;
 }
 
 export interface PhotosDataInterface {
@@ -117,6 +120,7 @@ export enum Methods {
   Payment_NEW = "Pay_POST",
   Payment_EDIT = "Pay_PUT",
   Payment_DELETE = "Pay_DELETE",
+  Rules_EDIT = "Rules_PUT",
   Client_DELETE = "Client_DELETE",
   Client_ACTIVATE = "Client_ACTIVATE",
 }

@@ -10,6 +10,8 @@ import { Button } from "@/components/utils/Button";
 import Link from "next/link";
 import LoadingStatus from "@/components/utils/LoadingStatus";
 import StatusPopup from "@/components/utils/StatusPopup";
+import AdminContractRules from "@/components/admin/others/AdminContractRules";
+import { cleanRules, ContractRules, isValidRules } from "@/utils/contract";
 
 interface AdminSearchInterface {
   checkRoles: (role: string) => boolean | undefined;
@@ -36,6 +38,8 @@ export default function AdminSearch({ checkRoles }: AdminSearchInterface) {
   const [responsesPopup, setResponsesPopup] = useState<StatusResponses | null>(null);
   const [error, setError] = useState<boolean>(false);
   const [editObs, setEditObs] = useState<string | undefined | null>("");
+
+  const [editRules, setEditRules] = useState<ContractRules>({});
 
   // PAYMENT SECTION ------
   const [paymentInsert, setPaymentInsert] = useState<string>("");
@@ -94,6 +98,8 @@ export default function AdminSearch({ checkRoles }: AdminSearchInterface) {
   const handleActionType = (newState: Methods, refId: string, index?: number) => {
     setActionType((state) => (state === newState ? null : newState));
     setResponsesPopup(null);
+    setError(false);
+    newState === Methods.Rules_EDIT && setEditRules(selectedClient?.rules ?? {});
     newState === Methods.Observation_EDIT && setEditObs(selectedClient?.obs);
     setClientsResponseData(0);
     setTimeout(() => {
@@ -219,6 +225,8 @@ export default function AdminSearch({ checkRoles }: AdminSearchInterface) {
                   ? "EDITAR DATA DE PAGAMENTO"
                   : actionType === Methods.Payment_NEW
                   ? "INSIRA A DATA DO PAGAMENTO"
+                  : actionType === Methods.Rules_EDIT
+                  ? "REGRAS DO CONTRATO"
                   : actionType === Methods.Client_DELETE
                   ? "DESEJA MESMO DELETAR ESTE CLIENTE?"
                   : actionType === Methods.Client_ACTIVATE
@@ -226,7 +234,16 @@ export default function AdminSearch({ checkRoles }: AdminSearchInterface) {
                   : null}
               </h1>
             </div>
-            {actionType !== Methods.Observation_DELETE &&
+            {actionType === Methods.Rules_EDIT && (
+              <>
+                <AdminContractRules rules={editRules} onChange={(rules) => (setEditRules(rules), setError(false))} />
+                <b className={twMerge("invisible text-red-500 text-sm", error && "visible animate-pulse")}>
+                  Confira os valores: há algum campo incompleto ou inválido!
+                </b>
+              </>
+            )}
+            {actionType !== Methods.Rules_EDIT &&
+              actionType !== Methods.Observation_DELETE &&
               actionType !== Methods.Payment_NEW &&
               actionType !== Methods.Payment_DELETE &&
               actionType !== Methods.Payment_EDIT &&
@@ -254,7 +271,8 @@ export default function AdminSearch({ checkRoles }: AdminSearchInterface) {
                   </b>
                 </>
               )}
-            {actionType !== Methods.Observation_NEW &&
+            {actionType !== Methods.Rules_EDIT &&
+              actionType !== Methods.Observation_NEW &&
               actionType !== Methods.Observation_DELETE &&
               actionType !== Methods.Observation_EDIT &&
               actionType !== Methods.Payment_DELETE &&
@@ -331,6 +349,15 @@ export default function AdminSearch({ checkRoles }: AdminSearchInterface) {
                         },
                         Methods.PUT
                       );
+                      setResponsesPopup(StatusResponses.Loading);
+                    } else {
+                      setError(true);
+                    }
+
+                    // Condition to: EDIT RULES - SUBMIT
+                  } else if (actionType === Methods.Rules_EDIT) {
+                    if (isValidRules(editRules)) {
+                      handleSubmit({ id: selectedClient?.id, rules: cleanRules(editRules) }, Methods.PUT);
                       setResponsesPopup(StatusResponses.Loading);
                     } else {
                       setError(true);

@@ -1,7 +1,7 @@
 import { ClientsDataInterface, FilterSelector, PageSelector } from "@/types";
 import { Dispatch } from "react";
 import Select from "react-select";
-import { isPaidOff, overdueInstallments } from "@/utils/contract";
+import { describeRules, isPaidOff, overdueInstallments } from "@/utils/contract";
 
 interface SelectClientProps {
   options: ClientsDataInterface[] | null;
@@ -95,7 +95,7 @@ export default function AdminSearchSelect(props: SelectClientProps) {
       options={options
         ?.filter((option) => {
           if (props.page === PageSelector.AdminReadjustClient) {
-            return option.standard && !isPaidOff(option);
+            return (option.standard || describeRules(option.rules).length > 0) && !isPaidOff(option);
           } else {
             return option;
           }

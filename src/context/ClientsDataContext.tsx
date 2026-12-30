@@ -1,4 +1,5 @@
 import { ClientsDataInterface, Methods, StatusResponses } from "@/types";
+import type { ContractRules } from "@/utils/contract";
 import { useUser } from "@auth0/nextjs-auth0/client";
 import { usePathname } from "next/navigation";
 import React, { createContext, useContext, useState, useEffect, Dispatch } from "react";
@@ -23,6 +24,7 @@ interface ClientsSUBMIT {
   entrance?: number | null;
   obs?: string | null;
   status?: boolean;
+  rules?: ContractRules | null;
 }
 
 type ClientsDataContextType = {
