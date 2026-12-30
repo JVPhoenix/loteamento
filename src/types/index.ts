@@ -21,14 +21,6 @@ export enum PageSelector {
   AdminNewClient = "/admin/novo-cliente",
 }
 
-export enum PlansSelector {
-  ContractPrice = 1,
-  Debt = 2,
-  IsLate = 3,
-  MonthsExpired = 4,
-  Entrance = 10,
-}
-
 export enum FilterSelector {
   Etapa1 = 1,
   Etapa2 = 2,
@@ -41,14 +33,6 @@ export enum FilterSelector {
   Disabled = 9,
   Showcase = "showcase",
   Photos = "photos",
-}
-
-export enum PlanMonths {
-  FirstYear = 12,
-  SecondYear = 24,
-  ThirdYear = 36,
-  FourthYear = 48,
-  FifthYear = 60,
 }
 
 export const ordinalPlansNames = ["Primeiro", "Segundo", "Terceiro", "Quarto", "Quinto"];

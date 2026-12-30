@@ -13,13 +13,13 @@
   },
   "license": "ISC",
   "author": "jv",
-  "type": "commonjs",
   "main": "next.config.js",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@auth0/nextjs-auth0": "^3.5.0",

@@ -1,6 +1,7 @@
 import { ClientsDataInterface, FilterSelector, PageSelector } from "@/types";
 import { Dispatch } from "react";
 import Select from "react-select";
+import { isPaidOff, overdueInstallments } from "@/utils/contract";
 
 interface SelectClientProps {
   options: ClientsDataInterface[] | null;
@@ -14,52 +15,20 @@ interface SelectClientProps {
 }
 
 export default function AdminSearchSelect(props: SelectClientProps) {
-  const checkExpired = (paymentList: Array<string>, startDate: string, returnType: FilterSelector) => {
-    const today = new Date();
-    const start = new Date(startDate.split("-").reverse().join("-"));
-
-    const last = new Date(
-      new Date(startDate.split("-").reverse().join("-")).setMonth(
-        new Date(startDate.split("-").reverse().join("-")).getMonth() + paymentList.length
-      )
-    );
-
-    const expireDate = new Date(startDate.split("-").reverse().join("-"));
-    const paidParcels = last.getMonth() - start.getMonth() + 12 * (last.getFullYear() - start.getFullYear());
-
-    expireDate.setMonth(
-      expireDate.getMonth() + last.getMonth() - start.getMonth() + 12 * (last.getFullYear() - start.getFullYear()) + 1
-    ); // set 1 moth later (30 days)
-    expireDate.setDate(expireDate.getDate() + 1); // set +1 day (to set the same day every month)
-
-    if (returnType === FilterSelector.Expired || returnType === FilterSelector.Regular) {
-      return today < expireDate ? FilterSelector.Regular : FilterSelector.Expired;
-    } else if (returnType === FilterSelector.PaidOff) {
-      return paidParcels;
-    } else {
-      return 0;
-    }
-  };
-
   // PAID OFF AND DELETED FILTER - Shows only when option is selected
   const options = props.options?.filter((option) => {
     const isDisabled = !option.status;
 
-    const isPaidOff =
-      option.plan === 0 ||
-      (
-        option.price -
-        (checkExpired(option.paymentList, option.startDate, FilterSelector.PaidOff) * option.price) / option.plan
-      ).toFixed(2) === "0.00";
+    const paidOff = isPaidOff(option);
 
     if (props.state === FilterSelector.Disabled) {
       return isDisabled;
     }
 
     if (props.state === FilterSelector.PaidOff) {
-      return isPaidOff;
+      return paidOff;
     }
-    return option.status && !isPaidOff;
+    return option.status && !paidOff;
   });
 
   const customSearchFilter = (option: ClientsDataInterface, searchItem: string) => {
@@ -126,19 +95,7 @@ export default function AdminSearchSelect(props: SelectClientProps) {
       options={options
         ?.filter((option) => {
           if (props.page === PageSelector.AdminReadjustClient) {
-            return (
-              option.standard &&
-              option.plan !== 0 &&
-              (
-                option.price -
-                (checkExpired(option.paymentList, option.startDate, FilterSelector.PaidOff) * option.price) /
-                  option.plan
-              ).toLocaleString("pt-br", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              }) !== "0,00" &&
-              option.standard
-            );
+            return option.standard && !isPaidOff(option);
           } else {
             return option;
           }
@@ -150,20 +107,9 @@ export default function AdminSearchSelect(props: SelectClientProps) {
             // SPECIAL FILTER
             (!props.special || option.standard === false) &&
             // REGULAR FILTER
-            (props.state !== FilterSelector.Regular ||
-              checkExpired(option.paymentList, option.startDate, FilterSelector.Regular) !== FilterSelector.Expired) &&
+            (props.state !== FilterSelector.Regular || !overdueInstallments(option)) &&
             // EXPIRED FILTER
-            (props.state !== FilterSelector.Expired ||
-              (checkExpired(option.paymentList, option.startDate, FilterSelector.Expired) !== FilterSelector.Regular &&
-                option.plan !== 0 &&
-                (
-                  option.price -
-                  (checkExpired(option.paymentList, option.startDate, FilterSelector.PaidOff) * option.price) /
-                    option.plan
-                ).toLocaleString("pt-br", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }) !== "0,00"))
+            (props.state !== FilterSelector.Expired || overdueInstallments(option) > 0)
           );
         })}
     />

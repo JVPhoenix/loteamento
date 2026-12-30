@@ -2,7 +2,6 @@ import {
   ClientsDataInterface,
   Methods,
   PageSelector,
-  PlansSelector,
   UserRoles,
 } from "@/types";
 import { twMerge } from "tailwind-merge";
@@ -30,6 +29,7 @@ import ClientCheckExpire from "./ClientCheckExpire";
 import { Button } from "../utils/Button";
 import ClientPagePaymentList from "./ClientPagePaymentList";
 import { useUser } from "@auth0/nextjs-auth0/client";
+import { debtBalance, financedPrice, installmentDueDate, paidInstallments } from "@/utils/contract";
 
 interface ClientPageInfoInterface {
   data: ClientsDataInterface;
@@ -54,83 +54,15 @@ export default function ClientPageContent(props: ClientPageInfoInterface) {
     });
   };
 
-  // Parse centralizado do startDate — reutilizado em dateCompare e lastMonthPaid
-  const [day, month, year] = props.data.startDate.split("-").map(Number);
+  const dueDay = Number(props.data.startDate.split("-")[0]);
+  const paidParcels = paidInstallments(props.data.paymentList);
+  const totalPrice = financedPrice(props.data);
 
-  const diffZero =
-    props.data.paymentList[0] !== "" ? props.data.paymentList.length : 0;
-
-  // Calcula o último mês pago com base no diffZero, sem usar setMonth (evita overflow)
-  const lastMonthTargetMonth = month - 1 + diffZero;
-  const lastMonthTargetYear = year + Math.floor(lastMonthTargetMonth / 12);
-  const lastMonthNormalizedMonth = lastMonthTargetMonth % 12;
-  const lastMonthLastDay = new Date(
-    lastMonthTargetYear,
-    lastMonthNormalizedMonth + 1,
-    0,
-  ).getDate();
-  const lastMonthEffectiveDay = Math.min(day, lastMonthLastDay);
-
-  const lastMonthPaid = new Date(
-    lastMonthTargetYear,
-    lastMonthNormalizedMonth,
-    lastMonthEffectiveDay,
-  )
-    .toLocaleString("pt-BR", { month: "long", year: "numeric" })
-    .replace(/^\w/, (c) => c.toUpperCase());
-
-  const totalPrice =
-    props.data.price +
-    (props.data.entrance ? props.data.price * 0.1 : 0) -
-    (props.data.entrance ? props.data.entrance : 0);
-
-  const priceCalc = (value: number) => {
-    if (value === PlansSelector.Debt) {
-      return convertValueToString(
-        totalPrice - (totalPrice * diffZero) / props.data.plan,
-      );
-    } else {
-      return convertValueToString(totalPrice / value);
-    }
-  };
-
-  const dateCompare = (
-    paymentListLength: number,
-    returnType: PlansSelector,
-  ) => {
-    const today = new Date();
-
-    // Reutiliza o parse já feito acima — não precisa fazer split novamente
-    const paymentList = paymentListLength + 1;
-
-    const targetMonth = month - 1 + paymentList;
-    const targetYear = year + Math.floor(targetMonth / 12);
-    const normalizedMonth = targetMonth % 12;
-
-    const lastDayOfMonth = new Date(
-      targetYear,
-      normalizedMonth + 1,
-      0,
-    ).getDate();
-    const effectiveDay = Math.min(day, lastDayOfMonth);
-
-    const nextDueDate = new Date(targetYear, normalizedMonth, effectiveDay);
-
-    let monthsDiff = (today.getFullYear() - nextDueDate.getFullYear()) * 12;
-    monthsDiff += today.getMonth() - nextDueDate.getMonth();
-
-    if (today.getDate() >= effectiveDay) {
-      monthsDiff += 1;
-    }
-
-    const isLate = monthsDiff > 0;
-
-    if (returnType === PlansSelector.IsLate) {
-      return !isLate;
-    } else if (returnType === PlansSelector.MonthsExpired) {
-      return isLate ? monthsDiff : 0;
-    }
-  };
+  const lastMonthPaid = paidParcels
+    ? installmentDueDate(props.data.startDate, paidParcels)
+        .toLocaleString("pt-BR", { month: "long", year: "numeric" })
+        .replace(/^\w/, (c) => c.toUpperCase())
+    : "Nenhum";
 
   return (
     <>
@@ -144,12 +76,7 @@ export default function ClientPageContent(props: ClientPageInfoInterface) {
             INFORMAÇÕES DO CONTRATO
           </h1>
 
-          <ClientCheckExpire
-            data={props.data}
-            dateCompare={dateCompare}
-            priceCalc={priceCalc}
-            paidParcels={props.data.paymentList.length}
-          />
+          <ClientCheckExpire data={props.data} />
 
           {props.data.obs ? (
             <div className="flex gap-2 items-center justify-center py-3">
@@ -334,7 +261,7 @@ export default function ClientPageContent(props: ClientPageInfoInterface) {
                     </div>
                     <h1>
                       <b>Vencimento dia: </b>
-                      {day}
+                      {dueDay}
                     </h1>
                   </div>
                 </div>
@@ -399,7 +326,7 @@ export default function ClientPageContent(props: ClientPageInfoInterface) {
                       <b>Saldo Devedor: </b>R${" "}
                       {props.data.plan === 0
                         ? 0
-                        : priceCalc(PlansSelector.Debt)}
+                        : convertValueToString(debtBalance(props.data))}
                     </h1>
                   </div>
                   <div className="flex leading-tight items-center gap-1">
@@ -413,7 +340,7 @@ export default function ClientPageContent(props: ClientPageInfoInterface) {
                     </div>
                     <h1>
                       <b>Nº de Parcelas Pagas: </b>
-                      {diffZero}
+                      {paidParcels}
                     </h1>
                   </div>
                 </div>

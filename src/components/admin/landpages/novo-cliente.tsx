@@ -1,3 +1,4 @@
+import { startDateFromFirstInstallment } from "@/utils/contract";
 import AdminNewClientInfos from "@/components/admin/others/AdminNewClientInfos";
 import AdminSearchFilters from "@/components/admin/others/AdminSearchFilters";
 import ProductsSelect from "@/components/products/ProductsSelect";
@@ -57,12 +58,6 @@ export default function NewClient() {
   const [address, setAddress] = useState<string>("");
   const [plan, setPlan] = useState<number>(-1);
   const [startDate, setStartDate] = useState<string>("");
-
-  const handleStartDate = () => {
-    const date = new Date(startDate);
-    const finalDate = new Date(date.setMonth(date.getMonth() - 1, date.getDate() + 1));
-    return finalDate.toLocaleString("es-cl", { day: "2-digit", month: "2-digit", year: "numeric" });
-  };
 
   const [entrance, setEntrance] = useState<string>("");
   const [standardEntrance, setStandardEntrance] = useState<boolean>(true);
@@ -369,7 +364,7 @@ export default function NewClient() {
                                             differentPrice.replace("R$", "").replaceAll(".", "").replace(",", ".")
                                           ),
                                       plan,
-                                      startDate: handleStartDate(),
+                                      startDate: startDateFromFirstInstallment(startDate),
                                       standard: standard,
                                       entrance: !standardEntrance
                                         ? parseFloat(entrance.replace("R$", "").replaceAll(".", "").replace(",", "."))
