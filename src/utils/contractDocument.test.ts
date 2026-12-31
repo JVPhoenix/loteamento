@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { buildContract, groupLotes, paymentTerms, totalArea, type ContractClient } from "./contractDocument.ts";
+import { PDFDocument } from "pdf-lib";
+import {
+  groupLotes,
+  paymentTerms,
+  totalArea,
+  unitText,
+  type ContractClient,
+  type ContractForm,
+  type ContractTemplate,
+} from "./contractDocument.ts";
+import { createContractPdf } from "./contractPdf.ts";
 import { moneyInWords, numberInWords } from "./inWords.ts";
 
 const client: ContractClient = {
@@ -8,6 +19,8 @@ const client: ContractClient = {
   contractNumber: "202309-0001", phase: 2, lote: "Quadra 7 - Lote 2", dimension: "10m² x 30m² - 300m²",
   price: 22000, plan: 36, startDate: "10-08-2026", paymentList: [""], rules: null,
 };
+
+const plain = (text: string) => text.replaceAll("**", "");
 
 test("valores por extenso", () => {
   const cases: [number, string][] = [
@@ -40,6 +53,13 @@ test("lotes agrupados por quadra", () => {
   assert.deepEqual(of("Quadra 6 - Metade do Lote 13 e o Lote 12"), ["06: Metade do Lote 13 e o Lote 12"]);
 });
 
+test("endereço e unidades do quadro resumo", () => {
+  const form = { street: "Rua Projetada 4" } as ContractForm;
+  const { address, unit } = unitText({ ...client, lote: "Quadra 11 - Lote 1, Quadra 11 - Lote 2" }, form);
+  assert.equal(address, "RUA PROJETADA 4, S/N, Q11-L01 E L02, BAIRRO NOVENTA, COCAL – PI.");
+  assert.equal(plain(unit), "01 e 02 da QUADRA 11");
+});
+
 test("área total, vazia quando falta a de algum lote", () => {
   assert.equal(totalArea("10m² x 30m² - 300m²", "Quadra 7 - Lote 2"), "300");
   assert.equal(totalArea("10m² x 30m² - 300m², 9x30 270m²", "Quadra 7 - Lote 1, Quadra 7 - Lote 2"), "570");
@@ -50,10 +70,10 @@ test("área total, vazia quando falta a de algum lote", () => {
 
 test("a prazo: igual a um contrato já feito à mão", () => {
   const { total, items } = paymentTerms(client, "com vencimento em 14/08/2026");
-  assert.equal(Math.round(total), 24200);
-  assert.match(items[0], /^R\$ 2\.200,00 \(dois mil e duzentos reais\) de entrada com vencimento em 14\/08\/2026, cuja/);
+  assert.equal(total, "R$ 24.200,00 (vinte e quatro mil e duzentos reais)");
+  assert.match(plain(items[0]), /^R\$ 2\.200,00 \(dois mil e duzentos reais\) de entrada com vencimento em 14\/08\/2026, cuja/);
   assert.equal(
-    items[1],
+    plain(items[1]),
     "SALDO DEVEDOR: R$ 22.000,00 (vinte e dois mil reais) sendo estes divididos em 36x de R$ 611,11 com 12 parcelas ao ano, onde cada parcela será nos dias 10 de cada mês, a partir de 10 de setembro de 2026.",
   );
   assert.equal(items.length, 2);
@@ -61,9 +81,9 @@ test("a prazo: igual a um contrato já feito à mão", () => {
 
 test("à vista: parcela única com o preço sem os 10%", () => {
   const { total, items } = paymentTerms({ ...client, plan: 0, price: 20000 }, "com vencimento em 18/09/2026");
-  assert.equal(total, 20000);
+  assert.equal(total, "R$ 20.000,00 (vinte mil reais)");
   assert.equal(items.length, 1);
-  assert.match(items[0], /^R\$ 20\.000,00 \(vinte mil reais\) em parcela única, com vencimento em 18\/09\/2026, cuja/);
+  assert.match(plain(items[0]), /^R\$ 20\.000,00 \(vinte mil reais\) em parcela única, com vencimento em 18\/09\/2026, cuja/);
 });
 
 test("entrada diferente e regras próprias", () => {
@@ -73,20 +93,31 @@ test("entrada diferente e regras próprias", () => {
     rules: { interval: 6, noReadjust: true, surcharges: [{ amount: 100, from: 1, to: 12 }] },
   };
   const { total, items } = paymentTerms(special, "à vista");
-  assert.equal(Math.round(total), 24200);
-  assert.match(items[1], /R\$ 19\.200,00 .* com 2 parcelas ao ano/);
+  assert.match(total, /^R\$ 24\.200,00/);
+  assert.match(plain(items[1]), /R\$ 19\.200,00 .* com 2 parcelas ao ano/);
   assert.match(items[2], /Sem reajuste anual; Adicional de R\$\s100,00 da parcela 1 até a 12\.$/);
 });
 
-test("o documento troca todos os campos do anexo", () => {
-  const annex = [{ text: "{{reajuste}} {{quadra}} {{lote}}" }];
-  const template = { seller: { name: "V", description: "V" }, witnesses: [], readjust: [], acceptance: [], clauses: [], annex };
+test("PDF: quadro resumo mais as páginas do Word, com um ou dois compradores", async () => {
+  const base = await PDFDocument.create();
+  for (let page = 0; page < 5; page++) base.addPage([595.32, 842.04]).drawText("x", { x: 10, y: 10 });
+  const template: ContractTemplate = {
+    seller: { name: "Vendedor", description: "**Vendedor**, brasileiro" },
+    witnesses: [{ name: "Um", cpf: "0" }, { name: "Dois", cpf: "0" }],
+    readjust: [{ label: "1)", text: "Texto do reajuste. ".repeat(60) }, { label: "2)", text: "Outro. ".repeat(60) }],
+    acceptance: [{ text: "Aceite. ".repeat(80) }],
+    pages: Buffer.from(await base.save()).toString("base64"),
+    signature: { date: 400, buyer: 500 },
+  };
+  const font = (name: string) => readFileSync(new URL(`../../public/contrato/${name}.ttf`, import.meta.url));
+  const fonts = { regular: font("arimo"), bold: font("arimo-bold"), serif: font("tinos") };
   const form = {
     date: "2026-08-07", street: "", area: "", nationality: "brasileiro(a)", job: "", document: "",
     entranceTerms: "", secondName: "", secondDetails: "",
   };
-  const text = JSON.stringify(buildContract(template, client, form).content);
-  assert.match(text, /setembro de 2027 07 02/);
-  assert.match(text, /07 de agosto de 2026/);
-  assert.doesNotMatch(text, /\{\{|undefined|NaN/);
+  for (const secondName of ["", "Segundo Comprador"]) {
+    const pdf = await PDFDocument.load(await createContractPdf(template, client, { ...form, secondName }, fonts));
+    assert.equal(pdf.getPageCount(), 2 + 4);
+    assert.equal(pdf.getTitle(), "Contrato 202309-0001");
+  }
 });

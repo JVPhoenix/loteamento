@@ -1,12 +1,10 @@
-import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
 import type { ClientsDataInterface } from "../types/index.ts";
 import { describeRules, financedPrice, installmentDueDate, installmentValue } from "./contract.ts";
 import { moneyInWords } from "./inWords.ts";
 
 export interface ContractBlock {
-  label?: string; // "a)", "b.1)"
-  text: string;
-  title?: boolean;
+  label?: string; // "1)", "1.1)"
+  text: string; // **negrito**
 }
 
 // Partes fixas do contrato, guardadas no banco
@@ -15,8 +13,8 @@ export interface ContractTemplate {
   witnesses: { name: string; cpf: string }[];
   readjust: ContractBlock[];
   acceptance: ContractBlock[];
-  clauses: ContractBlock[];
-  annex: ContractBlock[]; // com {{reajuste}}, {{quadra}} e {{lote}}
+  pages: string; // PDF do Word em base64: folha em branco com cabeçalho, cláusulas e anexo
+  signature: { date: number; buyer: number }; // alturas na última folha das cláusulas
 }
 
 // O que o cadastro do cliente não tem, preenchido na hora de gerar
@@ -51,7 +49,7 @@ const months = [
 ];
 const pad = (value: number) => String(value).padStart(2, "0");
 const longDate = (date: Date) => `${pad(date.getDate())} de ${months[date.getMonth()]} de ${date.getFullYear()}`;
-function signatureDate(iso: string) {
+export function signatureDate(iso: string) {
   const [year, month, day] = iso.split("-").map(Number);
   return day ? longDate(new Date(year, month - 1, day)) : "____ de ______________ de ______";
 }
@@ -93,21 +91,14 @@ export function totalArea(dimension: string, label: string): string {
 const specialRules = ({ rules }: ContractClient) =>
   rules ? describeRules({ noReadjust: rules.noReadjust, surcharges: rules.surcharges }) : [];
 
-// Mês em que a parcela sobe pela primeira vez
-function firstReadjust(client: ContractClient) {
-  if (client.plan <= 12 || client.rules?.noReadjust) return "não se aplica";
-  const date = installmentDueDate(client, 13);
-  return `${months[date.getMonth()]} de ${date.getFullYear()}`;
-}
-
 export function paymentTerms(client: ContractClient, entranceTerms: string) {
   const { plan, price, rules } = client;
-  const terms = orBlank(entranceTerms);
+  const terms = orBlank(entranceTerms).replace(/\d{2}\/\d{2}\/\d{4}/g, "**$&**");
   if (plan === 0) {
     return {
-      total: price,
+      total: moneyFull(price),
       items: [
-        `${moneyFull(price)} em parcela única, ${terms}, cuja quitação será dada automaticamente após a efetivação do crédito na conta do vendedor.`,
+        `**${moneyFull(price)}** em parcela única, ${terms}, cuja quitação será dada automaticamente após a efetivação do crédito na conta do vendedor.`,
       ],
     };
   }
@@ -122,210 +113,35 @@ export function paymentTerms(client: ContractClient, entranceTerms: string) {
   const day = rules?.dueDay || Number(client.startDate.split("-")[0]);
   const special = specialRules(client);
   return {
-    total: financed + entrance,
+    total: moneyFull(financed + entrance),
     items: [
-      `${moneyFull(entrance)} de entrada ${terms}, cuja quitação será dada automaticamente após a efetivação do crédito na conta do vendedor, e o restante na forma abaixo:`,
-      `SALDO DEVEDOR: ${moneyFull(financed)} sendo estes divididos em ${plan}x de ${money(installmentValue(financed, plan, 1))} ${frequency}, onde cada parcela será nos dias ${pad(day)} de cada mês, a partir de ${longDate(first)}.`,
-      ...(special.length ? [`CONDIÇÕES PRÓPRIAS DESTE CONTRATO: ${special.join("; ")}.`] : []),
+      `**${moneyFull(entrance)}** de entrada ${terms}, cuja quitação será dada automaticamente após a efetivação do crédito na conta do vendedor, e o restante na forma abaixo:`,
+      `**SALDO DEVEDOR: ${moneyFull(financed)}** sendo estes divididos em ${plan}x de ${money(installmentValue(financed, plan, 1))} ${frequency}, onde cada parcela será nos dias ${pad(day)} de cada mês, a partir de ${longDate(first)}.`,
+      ...(special.length ? [`**CONDIÇÕES PRÓPRIAS DESTE CONTRATO:** ${special.join("; ")}.`] : []),
     ],
   };
 }
 
 export function buyerText(client: ContractClient, form: ContractForm) {
   const document = form.document.trim() ? `${form.document.trim()} e ` : "";
-  return `1) ${client.name.toUpperCase()}, nascido(a) em ${client.birth.replaceAll("-", "/")}, ${orBlank(form.nationality)}, ${orBlank(form.job)}, portador(a) do ${document}CPF/MF ${client.cpf} e residente(s) e domiciliado(s) à ${client.address}. Telefone contato: ${client.phone}.`;
+  return `**1) ${client.name.toUpperCase()}**, nascido(a) em ${client.birth.replaceAll("-", "/")}, ${orBlank(form.nationality)}, ${orBlank(form.job)}, portador(a) do ${document}CPF/MF ${client.cpf} e residente(s) e domiciliado(s) à ${client.address}. Telefone contato: ${client.phone}.`;
 }
 
-// DOCUMENTO
-
-const level = ({ label = "" }: ContractBlock) => (/\.\d/.test(label) ? 1 : 0);
-const block = (item: ContractBlock): Content => {
-  if (item.title) return { text: item.text, bold: true, margin: [0, 8, 0, 4], headlineLevel: 1 };
-  if (!item.label) return { text: item.text, alignment: "justify", margin: [0, 0, 0, 4] };
-  return {
-    columns: [
-      { text: item.label, width: 26 },
-      { text: item.text, alignment: "justify", width: "*" },
-    ],
-    margin: [level(item) * 22, 0, 0, 4],
-  };
-};
-
-const LINE = "_____________________________________________";
-
-function signatures(template: ContractTemplate, form: ContractForm, client: ContractClient): Content {
-  const line = (role: string, name: string, note?: string): Content => ({
-    stack: [`${role}: ${LINE}`, { text: name, bold: true }, ...(note ? [note] : [])],
-    alignment: "center",
-    margin: [0, 18, 0, 0],
-  });
-  return {
-    unbreakable: true,
-    stack: [
-      { text: `Cocal - PI, ${signatureDate(form.date)}.`, margin: [0, 12, 0, 0] },
-      line("VENDEDOR", template.seller.name, "(OU O PROCURADOR)"),
-      line("COMPRADOR(ES)", client.name.toUpperCase()),
-      ...(form.secondName.trim() ? [line("COMPRADOR(ES)", form.secondName.trim().toUpperCase())] : []),
-      { text: "Testemunhas:", margin: [0, 14, 0, 12] },
-      {
-        columns: template.witnesses.map(({ name, cpf }, index) => ({
-          stack: [`${index + 1}°) ______________________________`, `NOME: ${name}`, `CPF: ${cpf}`],
-        })),
-        columnGap: 16,
-      },
-    ],
-  };
-}
-
-export function buildContract(
-  template: ContractTemplate,
-  client: ContractClient,
-  form: ContractForm,
-  logo?: string, // imagem em data URL
-): TDocumentDefinitions {
+// Endereço e unidades, como saem no quadro resumo
+export function unitText(client: ContractClient, form: ContractForm) {
   const groups = groupLotes(client.lote);
   const codes = groups
     .map(({ block, lotes, numeric }) =>
       block ? `Q${block}-${numeric ? lotes.replace(/\d+/g, "L$&").toUpperCase() : lotes.toUpperCase()}` : lotes,
     )
     .join(", ");
-  const unit = groups
-    .map(({ block, lotes }) => (block ? `${lotes} da QUADRA ${block}` : lotes))
-    .join("; ");
-  const { total, items } = paymentTerms(client, form.entranceTerms);
-  const mark = (checked: boolean) => (checked ? "(   X   )" : "(       )");
-  const fields: Record<string, string> = {
-    reajuste: firstReadjust(client),
-    quadra: groups.map(({ block }) => block).join(", "),
-    lote: groups.map(({ lotes }) => lotes).join("; "),
-  };
-  const filled = (item: ContractBlock): ContractBlock => ({
-    ...item,
-    text: item.text.replace(/\{\{(\w+)\}\}/g, (_, key) => fields[key] ?? BLANK),
-  });
-
-  const heading = (text: string): TableCell[] => [{ text, bold: true, colSpan: 3, fillColor: "#eeeeee" }, "", ""];
-  const row = (...stack: Content[]): TableCell[] => [{ stack, colSpan: 3 }, "", ""];
-  const paragraph = (text: string): Content => ({ text, alignment: "justify", margin: [0, 0, 0, 4] });
-
   return {
-    pageSize: "A4",
-    pageMargins: [56, 84, 42, 74],
-    info: { title: `Contrato ${client.contractNumber}`, author: "Loteamento R. Martins" },
-    defaultStyle: { fontSize: 9.5, lineHeight: 1.1 },
-    header: () => ({
-      columns: [
-        ...(logo ? [{ image: logo, width: 48 }] : []),
-        {
-          text: "LOTEAMENTO R. MARTINS\nCompromisso de Compra e Venda de Imóvel\nRODOVIA PI-309 – NOVENTA, COCAL-PI",
-          alignment: "right" as const,
-          fontSize: 9,
-          margin: [0, 8, 0, 0],
-        },
-      ],
-      margin: [56, 22, 42, 0],
-    }),
-    // Espaço para a rubrica em todas as folhas
-    footer: (page, pages) => ({
-      stack: [
-        {
-          columns: [
-            { text: "____________________\nVENDEDOR", alignment: "center" },
-            { text: "____________________\nCOMPRADOR(ES)", alignment: "center" },
-          ],
-          margin: [0, 0, 0, 6],
-        },
-        {
-          columns: [
-            {
-              text: `Contrato nº ${client.contractNumber}. O QUADRO RESUMO, as CLÁUSULAS E CONDIÇÕES e o ANEXO Nº 1 integram juntos o Compromisso de Compra e Venda de Imóvel do Loteamento R. Martins.`,
-              width: "*",
-            },
-            { text: `Pág. ${page} / ${pages}`, width: 60, alignment: "right" },
-          ],
-        },
-      ],
-      fontSize: 7.5,
-      margin: [56, 14, 42, 0],
-    }),
-    // Título de cláusula não fica sozinho no fim da folha
-    pageBreakBefore: (node, { getFollowingNodesOnPage }) =>
-      node.headlineLevel === 1 && getFollowingNodesOnPage().length === 0,
-    content: [
-      { text: "QUADRO RESUMO", bold: true, fontSize: 13, alignment: "center", margin: [0, 0, 0, 8] },
-      {
-        table: {
-          widths: [90, "*", 120],
-          body: [
-            [
-              { text: "UNIDADE E ENDEREÇO:", bold: true },
-              {
-                text: `${orBlank(form.street).toUpperCase()}, S/N, ${codes}, BAIRRO NOVENTA, COCAL – PI. ${client.phase}ª FASE LOTEAMENTO R. MARTINS.`,
-              },
-              { text: `CONTRATO Nº: ${client.contractNumber}`, bold: true },
-            ],
-            heading("I – VENDEDOR"),
-            row(paragraph(template.seller.description)),
-            heading("II – COMPRADOR(ES)"),
-            row(
-              paragraph(buyerText(client, form)),
-              ...(form.secondName.trim()
-                ? [paragraph(`2) ${form.secondName.trim().toUpperCase()}, ${orBlank(form.secondDetails)}`)]
-                : []),
-            ),
-            heading("III – IMÓVEL"),
-            row(
-              paragraph(
-                `O imóvel objeto do presente contrato é(são) a(s) UNIDADE(S) ${unit} conforme memorial descritivo.`,
-              ),
-            ),
-            heading("IV – PREÇO E CONDIÇÕES DE PAGAMENTO"),
-            row(
-              paragraph(`VALOR TOTAL DA VENDA: ${moneyFull(total)} que serão pagos da seguinte forma:`),
-              paragraph(`${mark(client.plan === 0)} À VISTA          ${mark(client.plan > 0)} A PRAZO`),
-              ...items.map((text, index) => block({ label: `${"abc"[index]})`, text })),
-              ...template.readjust.map(block),
-            ),
-            heading("V – CONTRATO"),
-            row(...template.acceptance.map(block)),
-          ],
-        },
-      },
-      signatures(template, form, client),
-      { text: "", pageBreak: "after" },
-      ...template.clauses.map(block),
-      signatures(template, form, client),
-      {
-        text: "ANEXO Nº 1 - CONCLUSÃO DO COMPROMISSO DE VENDA E COMPRA",
-        bold: true,
-        fontSize: 12,
-        alignment: "center",
-        pageBreak: "before",
-        margin: [0, 0, 0, 8],
-      },
-      {
-        table: {
-          widths: ["*", "*"],
-          body: [
-            [`CONTRATO: ${client.contractNumber}`, `ÁREA: ${orBlank(form.area)} m²`],
-            [`COMPRADOR(A)(ES): ${client.name.toUpperCase()}`, `CPF: ${client.cpf}`],
-            ...(form.secondName.trim() ? [[`COMPRADOR(A)(ES): ${form.secondName.trim().toUpperCase()}`, ""]] : []),
-          ],
-        },
-        margin: [0, 0, 0, 8],
-      },
-      ...template.annex.map((item) => block(filled(item))),
-      {
-        unbreakable: true,
-        stack: [
-          { text: `Cocal - PI, ${signatureDate(form.date)}.`, margin: [0, 12, 0, 24] },
-          {
-            columns: ["VENDEDOR", "ATENDENTE", "COMPRADOR", ...(form.secondName.trim() ? ["COMPRADOR"] : [])].map(
-              (role) => ({ text: `____________________\n${role}`, alignment: "center" as const }),
-            ),
-          },
-        ],
-      },
-    ],
+    address: `${orBlank(form.street).toUpperCase()}, S/N, ${codes}, BAIRRO NOVENTA, COCAL – PI.`,
+    unit: groups.map(({ block, lotes }) => (block ? `${lotes}** da **QUADRA ${block}` : lotes)).join("; "),
   };
 }
+
+export const annexFields = (client: ContractClient, form: ContractForm) => ({
+  number: client.contractNumber.split("-")[1] ?? client.contractNumber,
+  area: form.area.trim(),
+});

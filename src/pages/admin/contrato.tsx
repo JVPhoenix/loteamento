@@ -2,7 +2,6 @@ import { Card, Field, inputStyle, linkButton, PageTitle, primaryButton, Row, sec
 import { useClientsData } from "@/context/ClientsDataContext";
 import { ClientsDataInterface, PageSelector } from "@/types";
 import {
-  buildContract,
   ContractForm,
   ContractTemplate,
   paymentTerms,
@@ -26,15 +25,19 @@ async function loadTemplate(phase: number): Promise<ContractTemplate> {
   return data;
 }
 
-async function loadLogo(): Promise<string | undefined> {
-  const blob = await fetch("/logo-contrato.png").then((response) => (response.ok ? response.blob() : null));
-  if (!blob) return undefined;
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
+async function loadFont(name: string): Promise<ArrayBuffer> {
+  const response = await fetch(`/contrato/${name}.ttf`);
+  if (!response.ok) throw new Error("Não foi possível carregar as letras do contrato");
+  return response.arrayBuffer();
+}
+
+function save(bytes: Uint8Array, name: string) {
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 function ContractPage({ client }: { client: ClientsDataInterface }) {
@@ -76,16 +79,15 @@ function ContractPage({ client }: { client: ClientsDataInterface }) {
     setError("");
     try {
       // O gerador de PDF é grande e só é carregado aqui
-      const [template, logo, pdfMake, fonts] = await Promise.all([
+      const [template, regular, bold, serif, { createContractPdf }] = await Promise.all([
         loadTemplate(client.phase),
-        loadLogo(),
-        import("pdfmake/build/pdfmake"),
-        import("pdfmake/build/vfs_fonts"),
+        loadFont("arimo"),
+        loadFont("arimo-bold"),
+        loadFont("tinos"),
+        import("@/utils/contractPdf"),
       ]);
-      pdfMake.default.addVirtualFileSystem(fonts.default);
-      await pdfMake.default
-        .createPdf(buildContract(template, client, form, logo))
-        .download(`Contrato ${client.contractNumber}.pdf`);
+      const pdf = await createContractPdf(template, client, form, { regular, bold, serif });
+      save(pdf, `Contrato ${client.contractNumber}.pdf`);
     } catch (failure) {
       console.error(failure);
       setError(failure instanceof Error && failure.message ? failure.message : "Não foi possível gerar o contrato");
@@ -153,7 +155,7 @@ function ContractPage({ client }: { client: ClientsDataInterface }) {
           <p className="text-sm text-gray-300">Assim vai sair no contrato:</p>
           <ol className="flex list-[lower-alpha] flex-col gap-3 rounded-lg bg-paper p-4 pl-8 text-sm">
             {paymentTerms(client, form.entranceTerms).items.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}>{item.replaceAll("**", "")}</li>
             ))}
           </ol>
           <dl>
