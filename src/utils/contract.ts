@@ -63,9 +63,14 @@ export function installmentDueDate(
 // Cliente sem pagamentos é salvo com a lista [""]
 export const paidInstallments = (paymentList: string[]) => paymentList.filter(Boolean).length;
 
+// Um adicional pode continuar depois do fim do plano. Essas parcelas têm só o valor dele.
+const lastInstallment = ({ plan, rules }: Pick<ContractData, "plan" | "rules">) =>
+  Math.max(plan, ...(rules?.surcharges ?? []).map(({ to }) => to ?? 0));
+
 // À vista (plano 0) ou com todas as parcelas pagas, e sem saldo avulso a pagar
-export const isPaidOff = ({ plan, paymentList, rules }: Pick<ContractData, "plan" | "paymentList" | "rules">) =>
-  (plan === 0 || paidInstallments(paymentList) >= plan) && !((rules?.balance ?? 0) > 0);
+export const isPaidOff = (contract: Pick<ContractData, "plan" | "paymentList" | "rules">) =>
+  (contract.plan === 0 || paidInstallments(contract.paymentList) >= lastInstallment(contract)) &&
+  !((contract.rules?.balance ?? 0) > 0);
 
 // O preço já inclui a entrada padrão de 10%. Com outra entrada, ela é descontada do valor a prazo.
 export const financedPrice = ({ price, entrance }: Pick<ContractData, "price" | "entrance">) =>
@@ -87,16 +92,18 @@ function amountDue(contract: ContractData, installment: number, priceAs = instal
         total + amount * (readjust ? YEARLY_READJUST ** Math.max(0, contractYear(priceAs - from + 1)) : 1),
       0,
     );
-  return installmentValue(financedPrice(contract), plan, priceAs, rules?.noReadjust) + extra;
+  const base = installment <= plan ? installmentValue(financedPrice(contract), plan, priceAs, rules?.noReadjust) : 0;
+  return base + extra;
 }
 
 // Parcelas vencidas e não pagas. A parcela só fica atrasada no dia seguinte ao vencimento.
 export function overdueInstallments(contract: ContractData, today = new Date()): number {
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const paid = paidInstallments(contract.paymentList);
+  const last = contract.plan === 0 ? 0 : lastInstallment(contract);
   let overdue = 0;
   while (
-    paid + overdue < contract.plan &&
+    paid + overdue < last &&
     installmentDueDate(contract, paid + overdue + 1) < startOfToday
   ) {
     overdue++;
@@ -117,9 +124,10 @@ export function overdueAmount(contract: ContractData, today = new Date()): numbe
 // Reajustes futuros não entram. O saldo avulso entra só aqui, porque não tem vencimento.
 export function debtBalance(contract: ContractData, today = new Date()): number {
   const paid = paidInstallments(contract.paymentList);
-  const next = Math.min(paid + overdueInstallments(contract, today) + 1, contract.plan);
+  const last = contract.plan === 0 ? 0 : lastInstallment(contract);
+  const next = Math.min(paid + overdueInstallments(contract, today) + 1, last);
   let total = contract.rules?.balance ?? 0;
-  for (let installment = paid + 1; installment <= contract.plan; installment++) {
+  for (let installment = paid + 1; installment <= last; installment++) {
     total += amountDue(contract, installment, Math.min(installment, next));
   }
   return total;

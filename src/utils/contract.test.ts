@@ -158,6 +158,21 @@ test("adicional com reajuste sobe 5% a cada 12 parcelas dele", () => {
   near(debtBalance(contract(2, { rules }), day("2026-01-20")), 34000 + 3200);
 });
 
+test("adicional que continua depois do fim do plano", () => {
+  // Plano de 36 parcelas (última em 10/01/2029) e adicional até a 38ª
+  const rules = { surcharges: [{ amount: 100, from: 27, to: 38 }] };
+  assert.equal(isPaidOff(contract(36, { rules })), false);
+  assert.equal(isPaidOff(contract(38, { rules })), true);
+  assert.equal(br(installmentDueDate(contract(36, { rules }), 38)), "10/03/2029");
+  near(debtBalance(contract(36, { rules }), day("2029-01-20")), 200);
+  assert.equal(overdueInstallments(contract(36, { rules }), day("2029-02-10")), 0);
+  near(overdueAmount(contract(36, { rules }), day("2029-02-11")), 100);
+  near(overdueAmount(contract(36, { rules }), day("2029-12-31")), 200);
+  near(debtBalance(contract(35, { rules }), day("2029-01-05")), 1102.5 + 300);
+  assert.equal(isPaidOff(contract(0, { plan: 0, rules })), true);
+  assert.equal(debtBalance(contract(0, { plan: 0, rules })), 0);
+});
+
 test("saldo avulso soma na dívida, crédito desconta, e nenhum conta como atraso", () => {
   const today = day("2026-01-20");
   near(debtBalance(contract(35, { rules: { balance: 300 } }), today), 1102.5 + 300);
