@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PDFDocument } from "pdf-lib";
 import {
+  cleanDetails,
+  isValidDetails,
   groupLotes,
   paymentTerms,
   totalArea,
@@ -120,4 +122,14 @@ test("PDF: quadro resumo mais as páginas do Word, com um ou dois compradores", 
     assert.equal(pdf.getPageCount(), 2 + 4);
     assert.equal(pdf.getTitle(), "Contrato 202309-0001");
   }
+});
+
+test("dados do contrato salvos no cadastro", () => {
+  assert.ok(isValidDetails({ job: "autônomo", street: null }));
+  for (const wrong of [null, "x", [], { cpf: "1" }, { job: 1 }, { job: "a".repeat(601) }]) {
+    assert.equal(isValidDetails(wrong), false);
+  }
+  assert.deepEqual(cleanDetails({ job: " autônomo ", street: "  " }), {
+    nationality: null, job: "autônomo", document: null, street: null, secondName: null, secondDetails: null,
+  });
 });

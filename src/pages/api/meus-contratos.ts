@@ -5,8 +5,8 @@ import { handler } from "@/server/handler";
 import { digits } from "@/utils/login";
 import type { Clients } from "@prisma/client";
 
-// A observação e quem registrou cada pagamento são só para a equipe
-const forClient = ({ obs, receipts, ...contract }: Clients) => ({
+// A observação, os dados do contrato em PDF e quem registrou cada pagamento são só para a equipe
+const forClient = ({ obs, details, receipts, ...contract }: Clients) => ({
   ...contract,
   receipts: receipts.map(({ registeredBy, ...receipt }) => receipt),
 });

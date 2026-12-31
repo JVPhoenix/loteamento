@@ -44,15 +44,16 @@ function save(bytes: Uint8Array, name: string) {
 function ContractPage({ client }: { client: ClientsDataInterface }) {
   const [form, setForm] = useState<ContractForm>(() => ({
     date: today(),
-    street: "",
+    street: client.details?.street ?? "",
     area: totalArea(client.dimension, client.lote),
-    nationality: "brasileiro(a)",
-    job: "",
-    document: "",
+    nationality: client.details?.nationality ?? "brasileiro(a)",
+    job: client.details?.job ?? "",
+    document: client.details?.document ?? "",
     entranceTerms: terms(today()),
-    secondName: "",
-    secondDetails: "",
+    secondName: client.details?.secondName ?? "",
+    secondDetails: client.details?.secondDetails ?? "",
   }));
+  const { saveClient } = useClientsData();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -88,7 +89,11 @@ function ContractPage({ client }: { client: ClientsDataInterface }) {
         import("@/utils/contractPdf"),
       ]);
       const pdf = await createContractPdf(template, client, form, { regular, bold, serif });
+      const { nationality, job, document, street, secondName, secondDetails } = form;
+      const details = { nationality, job, document, street, secondName, secondDetails };
+      const failure = await saveClient({ id: client.id, details });
       save(pdf, `Contrato ${client.contractNumber}.pdf`);
+      if (failure) setError(`O PDF foi gerado, mas os dados não ficaram salvos no cadastro: ${failure}`);
     } catch (failure) {
       console.error(failure);
       setError(failure instanceof Error && failure.message ? failure.message : "Não foi possível gerar o contrato");
@@ -126,7 +131,7 @@ function ContractPage({ client }: { client: ClientsDataInterface }) {
               <Field label="Profissão">{input("job", "autônomo(a)")}</Field>
             </div>
             <Field label="RG ou CNH (opcional)">{input("document", "RG 0000000 SSP/PI")}</Field>
-            <details>
+            <details open={!!client.details?.secondName}>
               <summary className="cursor-pointer font-bold text-yellow1">Há um segundo comprador</summary>
               <div className="flex flex-col gap-4 pt-4">
                 <Field label="Nome completo do 2º comprador">{input("secondName")}</Field>
@@ -173,7 +178,7 @@ function ContractPage({ client }: { client: ClientsDataInterface }) {
         </p>
       )}
       <p className="text-sm text-gray-300">
-        O que você preenche aqui vai só para o PDF e não fica salvo. Leia o contrato antes de assinar.
+        Ao baixar, a rua e os dados do comprador ficam salvos no cadastro. Leia o contrato antes de assinar.
       </p>
       {error && (
         <p role="alert" className="rounded-lg bg-red-100 p-3 font-bold text-red-800">

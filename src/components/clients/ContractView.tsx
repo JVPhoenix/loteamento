@@ -148,6 +148,10 @@ export default function ContractView(props: ContractViewInterface) {
             <Row label="Nascimento">{client.birth.replaceAll("-", "/")}</Row>
             <Row label="Telefone">{client.phone}</Row>
             <Row label="Endereço">{client.address}</Row>
+            {client.details?.nationality && <Row label="Nacionalidade">{client.details.nationality}</Row>}
+            {client.details?.job && <Row label="Profissão">{client.details.job}</Row>}
+            {client.details?.document && <Row label="Documento">{client.details.document}</Row>}
+            {client.details?.secondName && <Row label="2º comprador">{client.details.secondName}</Row>}
           </dl>
         </Card>
       </div>

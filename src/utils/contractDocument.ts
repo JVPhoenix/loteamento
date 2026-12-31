@@ -1,4 +1,4 @@
-import type { ClientsDataInterface } from "../types/index.ts";
+import type { ClientsDataInterface, ContractDetails } from "../types/index.ts";
 import { describeRules, financedPrice, installmentDueDate, installmentValue } from "./contract.ts";
 import { moneyInWords } from "./inWords.ts";
 
@@ -17,7 +17,7 @@ export interface ContractTemplate {
   signature: { date: number; buyer: number }; // alturas na última folha das cláusulas
 }
 
-// O que o cadastro do cliente não tem, preenchido na hora de gerar
+// O que a tela de gerar contrato pede. Parte fica salva no cadastro, em "details"
 export interface ContractForm {
   date: string; // assinatura, aaaa-mm-dd
   street: string;
@@ -29,6 +29,22 @@ export interface ContractForm {
   secondName: string;
   secondDetails: string;
 }
+
+const detailKeys = ["nationality", "job", "document", "street", "secondName", "secondDetails"] as const;
+
+export const isValidDetails = (details: unknown): details is ContractDetails =>
+  typeof details === "object" &&
+  details !== null &&
+  !Array.isArray(details) &&
+  Object.entries(details).every(
+    ([key, value]) =>
+      (detailKeys as readonly string[]).includes(key) &&
+      (value === null || (typeof value === "string" && value.length <= 600)),
+  );
+
+// O que fica salvo no cadastro, sem espaços sobrando. Campo vazio não é guardado.
+export const cleanDetails = (details: ContractDetails): ContractDetails =>
+  Object.fromEntries(detailKeys.map((key) => [key, details[key]?.trim() || null]));
 
 export type ContractClient = Pick<
   ClientsDataInterface,

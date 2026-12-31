@@ -5,6 +5,7 @@ import { handler } from "@/server/handler";
 import { releaseLotes, retakeLotes } from "@/server/lotes";
 import { UserRoles } from "@/types";
 import { isValidRules, paidInstallments } from "@/utils/contract";
+import { cleanDetails, isValidDetails } from "@/utils/contractDocument";
 import { paymentDateError } from "@/utils/payment";
 
 const isPaymentList = (list: unknown): list is string[] =>
@@ -19,12 +20,13 @@ export default handler({
 
   PUT: async (req) => {
     const user = await requireRole(req, MANAGERS);
-    const { id, obs, status, rules, paymentList, receipts } = req.body ?? {};
+    const { id, obs, status, rules, paymentList, receipts, details } = req.body ?? {};
     if (
       typeof id !== "string" ||
       (obs != null && typeof obs !== "string") ||
       (status !== undefined && typeof status !== "boolean") ||
       (rules != null && !isValidRules(rules)) ||
+      (details !== undefined && !isValidDetails(details)) ||
       (paymentList !== undefined && !isPaymentList(paymentList))
     ) {
       throw new RequestError(400, "Dados inválidos");
@@ -53,7 +55,10 @@ export default handler({
           throw new RequestError(403, "Só um administrador pode apagar esta parcela");
         }
       }
-      const client = await tx.clients.update({ where: { id }, data: { obs, status, rules, paymentList } });
+      const client = await tx.clients.update({
+        where: { id },
+        data: { obs, status, rules, paymentList, details: details && cleanDetails(details) },
+      });
 
       // Status vazio é de cadastros antigos e vale como ativo
       const wasActive = before.status !== false;

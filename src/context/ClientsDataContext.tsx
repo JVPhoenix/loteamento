@@ -1,5 +1,5 @@
 import { useSession } from "@/context/SessionContext";
-import { ClientsDataInterface } from "@/types";
+import { ClientsDataInterface, ContractDetails } from "@/types";
 import type { ContractRules } from "@/utils/contract";
 import { send } from "@/utils/request";
 import { usePathname } from "next/navigation";
@@ -10,6 +10,7 @@ type ClientChange = Pick<ClientsDataInterface, "id"> &
   Partial<Pick<ClientsDataInterface, "status" | "paymentList">> & {
     obs?: string | null;
     rules?: ContractRules | null;
+    details?: ContractDetails;
     receipts?: number; // quantos recebimentos a tela via, obrigatório para mudar regras ou parcelas
   };
 

@@ -50,6 +50,16 @@ type Receipt {
   registeredBy  String
 }
 
+// Dados que só o contrato em PDF usa
+type ContractDetails {
+  nationality   String?
+  job           String?
+  document      String? // RG ou CNH
+  street        String? // rua do lote
+  secondName    String? // 2º comprador
+  secondDetails String?
+}
+
 model Clients {
   id              String   @id @default(auto()) @map("_id") @db.ObjectId
   name            String
@@ -72,6 +82,7 @@ model Clients {
   status          Boolean? @default(true)
   rules           ContractRules?
   receipts        Receipt[]
+  details         ContractDetails?
 }
 
 model Photos {

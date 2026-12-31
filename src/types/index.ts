@@ -47,6 +47,15 @@ export interface ReceiptInterface {
   registeredBy: string;
 }
 
+export interface ContractDetails {
+  nationality?: string | null;
+  job?: string | null;
+  document?: string | null;
+  street?: string | null;
+  secondName?: string | null;
+  secondDetails?: string | null;
+}
+
 export interface ClientsDataInterface {
   id: string;
   name: string;
@@ -69,6 +78,7 @@ export interface ClientsDataInterface {
   status: boolean;
   rules?: ContractRules | null;
   receipts: ReceiptInterface[];
+  details?: ContractDetails | null; // só a equipe recebe
 }
 
 export interface PhotosDataInterface {
