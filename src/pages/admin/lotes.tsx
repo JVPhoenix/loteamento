@@ -13,7 +13,7 @@ import {
   secondaryButton,
 } from "@/components/ui";
 import { useLotesData } from "@/context/LotesDataContext";
-import { useSession } from "@/hooks/useSession";
+import { useSession } from "@/context/SessionContext";
 import { LotesDataInterface, LotesStatus, PageSelector } from "@/types";
 import { maskPhone } from "@/utils/sale";
 import Link from "next/link";

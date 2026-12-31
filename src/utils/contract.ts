@@ -111,20 +111,27 @@ export function overdueInstallments(contract: ContractData, today = new Date()):
   return overdue;
 }
 
+const creditOf = ({ rules }: ContractData) => Math.max(0, -(rules?.balance ?? 0));
+
+function overdueTotal(contract: ContractData, today: Date) {
+  const paid = paidInstallments(contract.paymentList);
+  let total = 0;
+  for (let i = 1; i <= overdueInstallments(contract, today); i++) total += amountDue(contract, paid + i);
+  return total;
+}
+
+// Valor atrasado, já descontando o crédito do cliente
+export const overdueAmount = (contract: ContractData, today = new Date()) =>
+  Math.max(0, overdueTotal(contract, today) - creditOf(contract));
+
 // Próxima parcela que ainda não venceu, ou null se não houver
 export function nextInstallment(contract: ContractData, today = new Date()) {
   const number = paidInstallments(contract.paymentList) + overdueInstallments(contract, today) + 1;
   if (contract.plan === 0 || number > lastInstallment(contract)) return null;
-  return { number, dueDate: installmentDueDate(contract, number), amount: amountDue(contract, number) };
-}
-
-export function overdueAmount(contract: ContractData, today = new Date()): number {
-  const paid = paidInstallments(contract.paymentList);
-  let total = 0;
-  for (let i = 1; i <= overdueInstallments(contract, today); i++) {
-    total += amountDue(contract, paid + i);
-  }
-  return total;
+  // O crédito cobre primeiro as parcelas atrasadas, e o que sobrar desconta desta
+  const credit = Math.max(0, creditOf(contract) - overdueTotal(contract, today));
+  const amount = Math.max(0, amountDue(contract, number) - credit);
+  return { number, dueDate: installmentDueDate(contract, number), amount };
 }
 
 // Soma das parcelas em aberto, com os reajustes já aplicados até a próxima parcela a vencer.
@@ -185,4 +192,41 @@ export function describeRules(rules?: ContractRules | null): string[] {
   }
   if (balance) lines.push(balance > 0 ? `Saldo avulso a pagar: ${currency(balance)}` : `Crédito do cliente: ${currency(-balance)}`);
   return lines;
+}
+
+export interface PaymentResult {
+  installments: number; // parcelas quitadas
+  balance: number; // saldo avulso depois do pagamento
+}
+
+// O valor recebido, somado ao crédito que já existia, quita as parcelas que alcançar.
+// O que sobra paga o saldo avulso e, se ainda sobrar, vira crédito para a próxima parcela.
+export function applyPayment(contract: ContractData, amount: number, today = new Date()): PaymentResult {
+  const paid = paidInstallments(contract.paymentList);
+  const last = contract.plan === 0 ? 0 : lastInstallment(contract);
+  const current = paid + overdueInstallments(contract, today) + 1;
+  const balance = contract.rules?.balance ?? 0;
+  let available = amount + Math.max(0, -balance);
+  let installments = 0;
+  // O carnê é pago em valores arredondados: aceita a diferença de 1 centavo por parcela
+  const cents = () => 0.01 * (installments + 1);
+
+  while (paid + installments < last) {
+    const number = paid + installments + 1;
+    const due = amountDue(contract, number, Math.min(number, current));
+    if (available + cents() < due) break;
+    available -= due;
+    installments++;
+  }
+
+  const left = Math.abs(available) <= cents() && installments ? 0 : available;
+  return { installments, balance: Math.round((Math.max(0, balance) - left) * 100) / 100 || 0 };
+}
+
+// Valor sugerido ao receber: a parcela mais antiga em aberto, com o desconto do crédito, ou o saldo avulso
+export function paymentDue(contract: ContractData): number {
+  const next = paidInstallments(contract.paymentList) + 1;
+  const last = contract.plan === 0 ? 0 : lastInstallment(contract);
+  const due = next <= last ? amountDue(contract, next) - creditOf(contract) : contract.rules?.balance ?? 0;
+  return Math.round(Math.max(0, due) * 100) / 100;
 }

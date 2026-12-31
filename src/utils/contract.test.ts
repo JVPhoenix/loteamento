@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  applyPayment,
   cleanRules,
   debtBalance,
   financedPrice,
@@ -8,8 +9,10 @@ import {
   installmentValue,
   isPaidOff,
   isValidRules,
+  nextInstallment,
   overdueAmount,
   overdueInstallments,
+  paymentDue,
   startDateFromFirstInstallment,
 } from "./contract.ts";
 
@@ -216,4 +219,63 @@ test("regras inválidas são recusadas", () => {
     { outro: 1 },
   ];
   invalid.forEach((rules) => assert.equal(isValidRules(rules), false, JSON.stringify(rules)));
+});
+
+// 36x de R$ 1.000, com a 1ª em 10/02/2026
+const feb = day("2026-02-10");
+
+test("pagamento exato quita uma parcela e não muda o saldo", () => {
+  assert.deepEqual(applyPayment(contract(0), 1000, feb), { installments: 1, balance: 0 });
+  assert.equal(paymentDue(contract(0)), 1000);
+});
+
+test("quem paga a mais fica com crédito, que desconta da próxima parcela", () => {
+  assert.deepEqual(applyPayment(contract(0), 1300, feb), { installments: 1, balance: -300 });
+  const credited = contract(1, { rules: { balance: -300 } });
+  assert.equal(paymentDue(credited), 700);
+  near(nextInstallment(credited, feb)!.amount, 700);
+  assert.deepEqual(applyPayment(credited, 700, feb), { installments: 1, balance: 0 });
+});
+
+test("pagamento menor que a parcela vira crédito e diminui o atraso", () => {
+  assert.deepEqual(applyPayment(contract(0), 400, feb), { installments: 0, balance: -400 });
+  near(overdueAmount(contract(0, { rules: { balance: -400 } }), day("2026-02-20")), 600);
+});
+
+test("um pagamento pode quitar várias parcelas", () => {
+  assert.deepEqual(applyPayment(contract(0), 3500, feb), { installments: 3, balance: -500 });
+});
+
+test("o que sobra paga primeiro o saldo avulso que o cliente deve", () => {
+  assert.deepEqual(applyPayment(contract(0, { rules: { balance: 75 } }), 1075, feb), { installments: 1, balance: 0 });
+  assert.deepEqual(applyPayment(contract(0, { rules: { balance: 75 } }), 1050, feb), { installments: 1, balance: 25 });
+  assert.deepEqual(applyPayment(contract(0, { rules: { balance: 75 } }), 1100, feb), { installments: 1, balance: -25 });
+});
+
+test("pagar o saldo devedor inteiro quita o contrato, inclusive com centavos quebrados", () => {
+  for (const price of [36000, 22000, 24851.05, 18500]) {
+    for (const plan of [12, 36, 48, 60]) {
+      for (const paid of [0, 5, 11]) {
+        const data = contract(paid, { price, plan, rules: { balance: 50 } });
+        const debt = Math.round(debtBalance(data, feb) * 100) / 100;
+        assert.deepEqual(applyPayment(data, debt, feb), { installments: plan - paid, balance: 0 });
+      }
+    }
+  }
+});
+
+test("pagar uma parcela por vez, no valor arredondado, quita o plano sem sobrar crédito", () => {
+  let data = contract(0, { price: 22000, plan: 48 });
+  for (let i = 0; i < 48; i++) {
+    const { installments, balance } = applyPayment(data, paymentDue(data), feb);
+    assert.deepEqual({ installments, balance }, { installments: 1, balance: 0 });
+    data = { ...data, paymentList: Array(i + 1).fill("10-02-2026") };
+  }
+  assert.ok(isPaidOff(data));
+});
+
+test("contrato à vista só tem o saldo avulso para pagar", () => {
+  const data = contract(0, { plan: 0, rules: { balance: 300 } });
+  assert.equal(paymentDue(data), 300);
+  assert.deepEqual(applyPayment(data, 300, feb), { installments: 0, balance: 0 });
 });

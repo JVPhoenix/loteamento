@@ -42,10 +42,12 @@ interface ContractViewInterface {
   obsAction?: ReactNode;
   rulesAction?: ReactNode;
   paymentAction?: (index: number) => ReactNode;
+  receiptAction?: ReactNode;
 }
 
 // O contrato completo, igual para o cliente e para o painel
-export default function ContractView({ client, actions, obsAction, rulesAction, paymentAction }: ContractViewInterface) {
+export default function ContractView(props: ContractViewInterface) {
+  const { client, actions, obsAction, rulesAction, paymentAction, receiptAction } = props;
   const status = clientStatus(client);
   const calculated = status === "atrasado" || status === "regular";
   const overdue = overdueInstallments(client);
@@ -149,8 +151,28 @@ export default function ContractView({ client, actions, obsAction, rulesAction, 
         </Card>
       </div>
 
+      {client.receipts.length > 0 && (
+        <Card title="Valores recebidos">
+          <ul>
+            {client.receipts
+              .map((receipt, index) => (
+                <li key={index} className="flex flex-wrap justify-between gap-x-4 border-b border-line py-2">
+                  <span>
+                    {receipt.date.replaceAll("-", "/")} ·{" "}
+                    {receipt.installments === 1 ? "1 parcela" : `${receipt.installments} parcelas`}
+                    {receipt.fee > 0 && ` · mais ${money(receipt.fee)} de multa e juros`}
+                  </span>
+                  <b>{money(receipt.amount)}</b>
+                </li>
+              ))
+              .reverse()}
+          </ul>
+          {receiptAction}
+        </Card>
+      )}
+
       {plan > 0 && (
-        <Card title="Pagamentos">
+        <Card title="Parcelas pagas">
           {payments.length ? (
             <ol className="columns-1 gap-8 sm:columns-2 xl:columns-3">
               {payments.map((date, index) => (

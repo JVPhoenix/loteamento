@@ -1,3 +1,4 @@
+import HeroPhotos from "@/components/HeroPhotos";
 import LoteSelect from "@/components/lotes/LoteSelect";
 import LotesMap from "@/components/lotes/LotesMap";
 import { Card, Field, linkButton, money, PhaseTabs, primaryButton, Row } from "@/components/ui";
@@ -5,7 +6,6 @@ import { useLotesData } from "@/context/LotesDataContext";
 import { LotesDataInterface, LotesStatus, PageSelector } from "@/types";
 import { contacts } from "@/utils/contacts";
 import Head from "next/head";
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -108,9 +108,8 @@ export default function Home() {
       </Head>
 
       <section className="relative isolate flex min-h-[70vh] items-end text-white">
-        <Image src="/capa.webp" alt="" fill priority sizes="100vw" className="-z-20 object-cover" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/50 to-black/10" />
-        <div className="mx-auto w-full max-w-7xl px-4 py-10 md:px-6 md:py-16">
+        <HeroPhotos />
+        <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-10 md:px-6 md:pt-16">
           <h1 className="max-w-2xl text-4xl font-bold leading-tight md:text-6xl">
             Seu lote em Cocal, pronto para construir
           </h1>

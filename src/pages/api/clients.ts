@@ -1,29 +1,47 @@
-import { callApi, getRoles, hasRole, MANAGERS, STAFF, withErrors } from "@/server/loteamentoApi";
+import { MANAGERS, requireRole, STAFF } from "@/server/auth";
+import { db } from "@/server/db";
+import { RequestError } from "@/server/errors";
+import { handler } from "@/server/handler";
+import { releaseLotes, retakeLotes } from "@/server/lotes";
 import { UserRoles } from "@/types";
 import { isValidRules } from "@/utils/contract";
 
-const url = process.env.NEXT_PUBLIC_CLIENTS_API_LINK;
+const isPaymentList = (list: unknown): list is string[] =>
+  Array.isArray(list) && list.length > 0 && list.every((date) => date === "" || /^\d{2}-\d{2}-\d{4}$/.test(date));
 
-export default withErrors(async (req, res) => {
-  const { method = "GET", body } = req;
-  if (!["GET", "POST", "PUT"].includes(method)) return res.status(405).end();
+export default handler({
+  GET: async (req) => {
+    await requireRole(req, STAFF);
+    return db.clients.findMany();
+  },
 
-  const roles = await getRoles(req, res);
-  if (!hasRole(roles, method === "GET" ? STAFF : MANAGERS)) return res.status(403).end();
-
-  if (method === "GET") {
-    const { status, data } = await callApi(url);
-    return res.status(status).json(data);
-  }
-
-  if (body?.rules != null && !isValidRules(body.rules)) return res.status(400).end();
-
-  if (method === "PUT") {
-    if (typeof body?.id !== "string") return res.status(400).end();
+  PUT: async (req) => {
+    const user = await requireRole(req, MANAGERS);
+    const { id, obs, status, rules, paymentList } = req.body ?? {};
+    if (
+      typeof id !== "string" ||
+      (obs != null && typeof obs !== "string") ||
+      (status !== undefined && typeof status !== "boolean") ||
+      (rules != null && !isValidRules(rules)) ||
+      (paymentList !== undefined && !isPaymentList(paymentList))
+    ) {
+      throw new RequestError(400, "Dados inválidos");
+    }
     // Reativar um cliente é exclusivo dos administradores
-    if (body.status === true && !hasRole(roles, [UserRoles.Admins])) return res.status(403).end();
-  }
+    if (status === true && user.role !== UserRoles.Admins) {
+      throw new RequestError(403, "Só um administrador pode reativar um contrato");
+    }
 
-  const { status, data } = await callApi(url, method, body);
-  return res.status(status).json(data);
+    return db.$transaction(async (tx) => {
+      const before = await tx.clients.findUnique({ where: { id } });
+      if (!before) throw new RequestError(404, "Contrato não encontrado");
+      const client = await tx.clients.update({ where: { id }, data: { obs, status, rules, paymentList } });
+
+      // Status vazio é de cadastros antigos e vale como ativo
+      const wasActive = before.status !== false;
+      if (status === false && wasActive) await releaseLotes(tx, client);
+      if (status === true && !wasActive) await retakeLotes(tx, client);
+      return client;
+    });
+  },
 });

@@ -1,20 +1,17 @@
-import { callApi, getRoles, hasRole, MANAGERS, withErrors } from "@/server/loteamentoApi";
+import { firstName, MANAGERS, requireRole } from "@/server/auth";
+import { RequestError } from "@/server/errors";
+import { handler } from "@/server/handler";
+import { createSale } from "@/server/sales";
 import { saleBody, saleErrors } from "@/utils/sale";
-import { getSession } from "@auth0/nextjs-auth0";
 
-const clientsUrl = process.env.NEXT_PUBLIC_CLIENTS_API_LINK;
-
-export default withErrors(async (req, res) => {
-  if (req.method !== "POST") return res.status(405).end();
-  if (!hasRole(await getRoles(req, res), MANAGERS)) return res.status(403).end();
-  if (!req.body || Object.keys(saleErrors(req.body)).length) {
-    return res.status(400).json({ message: "Confira os dados da venda" });
-  }
-
-  const session = await getSession(req, res);
-  const soldBy = session?.user.name?.split(" ")[0];
-  // Mesma API dos clientes, em outra rota
-  const url = clientsUrl && new URL("salesData", clientsUrl).href;
-  const { status, data } = await callApi(url, "POST", { ...saleBody(req.body), soldBy });
-  return res.status(status).json(data);
+export default handler({
+  POST: async (req) => {
+    const user = await requireRole(req, MANAGERS);
+    if (!req.body || Object.keys(saleErrors(req.body)).length) {
+      throw new RequestError(400, "Confira os dados da venda");
+    }
+    const sale = saleBody(req.body);
+    if (new Set(sale.loteIds).size !== sale.loteIds.length) throw new RequestError(400, "Há um lote repetido na venda");
+    return createSale(sale, firstName(user));
+  },
 });

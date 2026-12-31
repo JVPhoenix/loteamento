@@ -1,11 +1,12 @@
-import { useSession } from "@/hooks/useSession";
+import { useSession } from "@/context/SessionContext";
 import { PageSelector } from "@/types";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { PropsWithChildren } from "react";
 import { twMerge } from "tailwind-merge";
-import { primaryButton, secondaryButton } from "../ui";
+import { ChangePasswordForm, SignInForm } from "../account";
+import { linkButton } from "../ui";
 
 const pages = [
   { href: PageSelector.Admin, label: "Início" },
@@ -13,31 +14,30 @@ const pages = [
   { href: PageSelector.AdminLotes, label: "Lotes" },
   { href: PageSelector.AdminSale, label: "Nova venda", managersOnly: true },
   { href: PageSelector.AdminSimulations, label: "Simulações" },
+  { href: PageSelector.AdminTeam, label: "Equipe", adminsOnly: true },
 ];
 
 export default function AdminLayout({ children }: PropsWithChildren) {
-  const { loading, logged, isStaff, isManager, firstName } = useSession();
+  const { loading, user, isStaff, isManager, isAdmin, firstName, signOut } = useSession();
   const { pathname } = useRouter();
-  const allowed = isStaff && (isManager || !pages.find(({ href }) => href === pathname)?.managersOnly);
+  const menu = pages.filter((page) => (!page.managersOnly || isManager) && (!page.adminsOnly || isAdmin));
+  const allowed = isStaff && menu.some(({ href }) => href === pathname);
 
   if (loading) return <p className="min-h-screen bg-paper p-8 text-white">Carregando...</p>;
 
   if (!allowed) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper p-6 text-center text-white">
-        <h1 className="text-2xl font-bold">
-          {logged ? "Você não tem permissão para ver esta página" : "Entre com a sua conta para acessar o painel"}
-        </h1>
-        <div className="flex flex-wrap justify-center gap-3">
-          <Link className={secondaryButton} href={PageSelector.Home}>
-            Ir para o site
-          </Link>
-          {!logged && (
-            <a className={primaryButton} href={PageSelector.Login}>
-              Entrar
-            </a>
-          )}
-        </div>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper p-6 text-white">
+        {user?.mustChange ? (
+          <ChangePasswordForm />
+        ) : user ? (
+          <h1 className="text-2xl font-bold">Você não tem permissão para ver esta página</h1>
+        ) : (
+          <SignInForm />
+        )}
+        <Link className={linkButton} href={PageSelector.Home}>
+          Ir para o site
+        </Link>
       </div>
     );
   }
@@ -51,15 +51,13 @@ export default function AdminLayout({ children }: PropsWithChildren) {
           </Link>
           <p className="text-sm lg:order-last">
             {firstName} ·{" "}
-            <a className="underline underline-offset-4" href={PageSelector.Logout}>
+            <button type="button" className="underline underline-offset-4" onClick={signOut}>
               Sair
-            </a>
+            </button>
           </p>
         </div>
         <nav className="flex overflow-x-auto px-2 lg:mt-4 lg:flex-col lg:gap-1">
-          {pages
-            .filter(({ managersOnly }) => !managersOnly || isManager)
-            .map(({ href, label }) => (
+          {menu.map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}

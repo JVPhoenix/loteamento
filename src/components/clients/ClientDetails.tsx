@@ -1,22 +1,24 @@
 import { useClientsData } from "@/context/ClientsDataContext";
-import { useSession } from "@/hooks/useSession";
+import { useSession } from "@/context/SessionContext";
 import { ClientsDataInterface } from "@/types";
 import { paymentListToSave, sortPayments } from "@/utils/client";
-import { cleanRules, ContractRules, isValidRules } from "@/utils/contract";
+import { cleanRules, ContractRules, isPaidOff, isValidRules } from "@/utils/contract";
+import { send } from "@/utils/request";
 import { useState } from "react";
-import { Field, inputStyle, linkButton, Modal, primaryButton, secondaryButton } from "../ui";
+import { Field, inputStyle, linkButton, Modal, money, primaryButton, secondaryButton } from "../ui";
 import ContractRulesForm from "./ContractRulesForm";
 import ContractView from "./ContractView";
+import PaymentModal from "./PaymentModal";
 
 type Action =
-  | { type: "pay" | "obs" | "rules" | "close" | "reopen" }
+  | { type: "pay" | "undo" | "access" | "obs" | "rules" | "close" | "reopen" }
   | { type: "editPayment" | "removePayment"; index: number };
 
 const toIso = (date: string) => date.split("-").reverse().join("-");
 
 // Contrato com as ações do painel
 export default function ClientDetails({ client }: { client: ClientsDataInterface }) {
-  const { saveClient } = useClientsData();
+  const { saveClient, sendPayment } = useClientsData();
   const { isManager, isAdmin } = useSession();
   const payments = sortPayments(client.paymentList);
 
@@ -35,13 +37,19 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
     setAction(next);
   };
 
-  const save = async (change: Parameters<typeof saveClient>[0]) => {
+  const lastReceipt = client.receipts.at(-1);
+  // Parcelas de um recebimento só mudam desfazendo o recebimento
+  const fromReceipt = (date: string) => client.receipts.some((receipt) => receipt.installments && receipt.date === date);
+
+  const run = async (request: () => Promise<string>) => {
     setBusy(true);
-    const failure = await saveClient(change);
+    const failure = await request();
     setBusy(false);
     setError(failure);
     if (!failure) setAction(null);
   };
+
+  const save = (change: Parameters<typeof saveClient>[0]) => run(() => saveClient(change));
 
   const modal = (title: string, confirmLabel: string, onConfirm: () => void, content: React.ReactNode, danger = false) => (
     <Modal
@@ -73,13 +81,16 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
           isManager &&
           (client.status ? (
             <div className="flex flex-wrap gap-3">
-              {client.plan > 0 && (
+              {!isPaidOff(client) && (
                 <button type="button" className={primaryButton} onClick={() => open({ type: "pay" })}>
                   Registrar pagamento
                 </button>
               )}
               <button type="button" className={secondaryButton} onClick={() => open({ type: "close" })}>
                 Encerrar contrato
+              </button>
+              <button type="button" className={secondaryButton} onClick={() => open({ type: "access" })}>
+                Cliente esqueceu a senha
               </button>
             </div>
           ) : (
@@ -104,8 +115,17 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
             </button>
           )
         }
+        receiptAction={
+          isManager &&
+          client.status && (
+            <button type="button" className={`${linkButton} self-start`} onClick={() => open({ type: "undo" })}>
+              Desfazer o último recebimento
+            </button>
+          )
+        }
         paymentAction={(index) =>
-          isManager && (
+          isManager &&
+          !fromReceipt(payments[index]) && (
             <span className="flex gap-3 text-sm">
               <button
                 type="button"
@@ -130,12 +150,27 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
         }
       />
 
-      {action?.type === "pay" &&
+      {action?.type === "pay" && <PaymentModal client={client} onClose={() => setAction(null)} />}
+      {action?.type === "undo" &&
+        lastReceipt &&
         modal(
-          `Pagamento da ${payments.length + 1}ª parcela`,
-          "Registrar",
-          () => withDate(() => savePayments([...payments, toIso(date)])),
-          dateField,
+          "Desfazer este recebimento?",
+          "Desfazer",
+          () => run(() => sendPayment("DELETE", { id: client.id, receipts: client.receipts.length })),
+          <p>
+            O recebimento de {money(lastReceipt.amount)} em {lastReceipt.date.replaceAll("-", "/")} é apagado, as
+            parcelas dele voltam a ficar em aberto e o saldo volta ao que era.
+          </p>,
+          true,
+        )}
+      {action?.type === "access" &&
+        modal(
+          "Reiniciar o acesso do cliente?",
+          "Reiniciar acesso",
+          () => run(() => send("/api/acesso", "DELETE", { cpf: client.cpf })),
+          <p>
+            {client.name} volta a entrar com o CPF e a data de nascimento (só números), e escolhe uma senha nova.
+          </p>,
         )}
       {action?.type === "editPayment" &&
         modal(

@@ -1,4 +1,4 @@
-import { useSession } from "@/hooks/useSession";
+import { useSession } from "@/context/SessionContext";
 import { ClientsDataInterface } from "@/types";
 import { send } from "@/utils/request";
 import { usePathname } from "next/navigation";
@@ -12,6 +12,7 @@ interface ClientsDataContextType {
   failed: boolean;
   reloadClients: () => Promise<void>;
   saveClient: (change: ClientChange) => Promise<string>;
+  sendPayment: (method: "POST" | "DELETE", body: unknown) => Promise<string>;
 }
 
 const ClientsDataContext = createContext<ClientsDataContextType>({
@@ -19,6 +20,7 @@ const ClientsDataContext = createContext<ClientsDataContextType>({
   failed: false,
   reloadClients: async () => undefined,
   saveClient: async () => "",
+  sendPayment: async () => "",
 });
 
 export const useClientsData = () => useContext(ClientsDataContext);
@@ -67,8 +69,15 @@ export function ClientsDataContextProvider({ children }: PropsWithChildren) {
     return error;
   };
 
+  // Registra um recebimento ou desfaz o último
+  const sendPayment = async (method: "POST" | "DELETE", body: unknown) => {
+    const error = await send("/api/pagamentos", method, body);
+    await reloadClients();
+    return error;
+  };
+
   return (
-    <ClientsDataContext.Provider value={{ clientsData, failed, reloadClients, saveClient }}>
+    <ClientsDataContext.Provider value={{ clientsData, failed, reloadClients, saveClient, sendPayment }}>
       {children}
     </ClientsDataContext.Provider>
   );

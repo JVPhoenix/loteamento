@@ -3,8 +3,8 @@ import PublicLayout from "@/components/layout/PublicLayout";
 import { ClientsDataContextProvider } from "@/context/ClientsDataContext";
 import { LotesDataContextProvider } from "@/context/LotesDataContext";
 import { PhotosDataContextProvider } from "@/context/PhotosDataContext";
+import { SessionProvider } from "@/context/SessionContext";
 import "@/styles/globals.css";
-import { UserProvider } from "@auth0/nextjs-auth0/client";
 import type { AppProps } from "next/app";
 import { Inter } from "next/font/google";
 
@@ -15,7 +15,7 @@ export default function App({ Component, pageProps, router }: AppProps) {
 
   return (
     <div className={inter.className}>
-      <UserProvider>
+      <SessionProvider>
         <LotesDataContextProvider>
           <ClientsDataContextProvider>
             <PhotosDataContextProvider>
@@ -25,7 +25,7 @@ export default function App({ Component, pageProps, router }: AppProps) {
             </PhotosDataContextProvider>
           </ClientsDataContextProvider>
         </LotesDataContextProvider>
-      </UserProvider>
+      </SessionProvider>
     </div>
   );
 }

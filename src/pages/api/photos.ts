@@ -1,8 +1,4 @@
-import { callApi, withErrors } from "@/server/loteamentoApi";
+import { db } from "@/server/db";
+import { handler } from "@/server/handler";
 
-export default withErrors(async (req, res) => {
-  if (req.method !== "GET") return res.status(405).end();
-
-  const { status, data } = await callApi(process.env.NEXT_PUBLIC_PHOTOS_API_LINK);
-  return res.status(status).json(data);
-});
+export default handler({ GET: () => db.photos.findMany() });

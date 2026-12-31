@@ -179,6 +179,10 @@ export default function NewSale() {
         <p>
           <b>{done.name}</b> foi cadastrado e o mapa já mostra como vendido: <b>{done.lotes}</b>.
         </p>
+        <p className="max-w-xl">
+          O acesso à Área do cliente também está criado: o login é o CPF e a primeira senha é a data de nascimento, só com
+          números.
+        </p>
         <div className="flex flex-wrap justify-center gap-3">
           <button type="button" className={primaryButton} onClick={() => setDone(null)}>
             Nova venda

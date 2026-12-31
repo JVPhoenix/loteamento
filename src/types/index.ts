@@ -11,8 +11,7 @@ export enum PageSelector {
   AdminLotes = "/admin/lotes",
   AdminSale = "/admin/nova-venda",
   AdminSimulations = "/admin/simulacoes",
-  Login = "/api/auth/login",
-  Logout = "/api/auth/logout",
+  AdminTeam = "/admin/equipe",
 }
 
 export interface LotesDataInterface {
@@ -33,6 +32,15 @@ export enum LotesStatus {
   Free = "livre",
   Blocked = "bloqueado",
   Sold = "vendido",
+}
+
+export interface ReceiptInterface {
+  date: string;
+  amount: number;
+  fee: number;
+  installments: number;
+  balanceChange: number;
+  registeredBy: string;
 }
 
 export interface ClientsDataInterface {
@@ -56,6 +64,7 @@ export interface ClientsDataInterface {
   standard: boolean;
   status: boolean;
   rules?: ContractRules | null;
+  receipts: ReceiptInterface[];
 }
 
 export interface PhotosDataInterface {

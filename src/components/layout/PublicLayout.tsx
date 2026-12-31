@@ -1,4 +1,4 @@
-import { useSession } from "@/hooks/useSession";
+import { useSession } from "@/context/SessionContext";
 import { PageSelector } from "@/types";
 import { contacts } from "@/utils/contacts";
 import Image from "next/image";
@@ -15,7 +15,7 @@ const links = [
 ];
 
 export default function PublicLayout({ children }: PropsWithChildren) {
-  const { loading, logged, isStaff } = useSession();
+  const { loading, logged, isStaff, signOut } = useSession();
   const { asPath } = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
 
@@ -36,9 +36,11 @@ export default function PublicLayout({ children }: PropsWithChildren) {
             Painel
           </Link>
         ) : (
-          <a href={logged ? PageSelector.Logout : PageSelector.Login} className="py-2 hover:text-yellow1">
-            {logged ? "Sair" : "Entrar"}
-          </a>
+          logged && (
+            <button type="button" onClick={signOut} className="py-2 hover:text-yellow1">
+              Sair
+            </button>
+          )
         ))}
     </>
   );

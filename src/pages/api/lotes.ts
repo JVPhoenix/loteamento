@@ -1,46 +1,51 @@
-import { callApi, getRoles, hasRole, MANAGERS, STAFF, withErrors } from "@/server/loteamentoApi";
-import { LotesDataInterface, LotesStatus } from "@/types";
+import { firstName, getUser, MANAGERS, requireRole, STAFF } from "@/server/auth";
+import { db } from "@/server/db";
+import { ConflictError, RequestError } from "@/server/errors";
+import { handler } from "@/server/handler";
+import { LotesStatus } from "@/types";
 
-const url = process.env.NEXT_PUBLIC_LOTES_API_LINK;
+const PUBLIC_FIELDS = { id: true, value: true, label: true, price: true, size: true, phase: true, situation: true };
+const text = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 200) : "");
 
-export default withErrors(async (req, res) => {
-  const { method = "GET", body } = req;
-  if (!["GET", "PUT"].includes(method)) return res.status(405).end();
+export default handler({
+  // O público vê os lotes, mas não quem reservou
+  GET: async (req) => {
+    const user = await getUser(req);
+    const isStaff = !!user && !user.mustChange && (STAFF as string[]).includes(user.role);
+    return isStaff ? db.lotes.findMany() : db.lotes.findMany({ select: PUBLIC_FIELDS });
+  },
 
-  const roles = await getRoles(req, res);
-  const isStaff = hasRole(roles, STAFF);
+  // Reservar, editar a reserva ou removê-la. Vender é em /api/vendas.
+  PUT: async (req) => {
+    const user = await requireRole(req, STAFF);
+    const { id, situation, reservedFor, reservedForContact } = req.body ?? {};
+    if (typeof id !== "string" || ![LotesStatus.Free, LotesStatus.Blocked].includes(situation)) {
+      throw new RequestError(400, "Reserva inválida");
+    }
+    const reserving = situation === LotesStatus.Blocked;
+    if (reserving && !text(reservedFor)) throw new RequestError(400, "Informe o nome do interessado");
 
-  if (method === "GET") {
-    const { ok, status, data } = await callApi(url);
-    if (!ok || isStaff) return res.status(status).json(data);
+    return db.$transaction(async (tx) => {
+      const lote = await tx.lotes.findUnique({ where: { id } });
+      if (!lote) throw new RequestError(404, "Lote não encontrado");
+      if (lote.situation === LotesStatus.Sold) throw new ConflictError("Este lote já foi vendido");
+      const reserved = lote.situation === LotesStatus.Blocked;
+      if (reserved && lote.reservedBy !== firstName(user) && !(MANAGERS as string[]).includes(user.role)) {
+        throw new RequestError(403, "Esta reserva é de outra pessoa");
+      }
 
-    // O público vê os lotes, mas não quem reservou
-    return res.status(status).json(
-      (data as LotesDataInterface[]).map(({ id, value, label, price, size, phase, situation }) => ({
-        id,
-        value,
-        label,
-        price,
-        size,
-        phase,
-        situation,
-      }))
-    );
-  }
-
-  if (!isStaff) return res.status(403).end();
-  if (typeof body?.id !== "string") return res.status(400).end();
-  if (body.situation === LotesStatus.Sold && !hasRole(roles, MANAGERS)) return res.status(403).end();
-
-  // Só os campos de reserva podem ser alterados pelo site
-  const { id, situation, reservedBy, reservedFor, reservedForContact, reservedDate } = body;
-  const { status, data } = await callApi(url, "PUT", {
-    id,
-    situation,
-    reservedBy,
-    reservedFor,
-    reservedForContact,
-    reservedDate,
-  });
-  return res.status(status).json(data);
+      return tx.lotes.update({
+        where: { id },
+        data: reserving
+          ? {
+              situation,
+              reservedFor: text(reservedFor),
+              reservedForContact: text(reservedForContact),
+              reservedBy: reserved ? lote.reservedBy : firstName(user),
+              reservedDate: reserved ? lote.reservedDate : new Date().toISOString(),
+            }
+          : { situation, reservedBy: null, reservedFor: "", reservedForContact: "", reservedDate: null },
+      });
+    });
+  },
 });

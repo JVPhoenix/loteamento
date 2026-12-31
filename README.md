@@ -13,7 +13,6 @@ Today, i still work for the company doing this two things:<br>
 
 Sooo, thats all, thanks for reading.
  
-[![API Repo](https://img.shields.io/badge/Serverless_API_REPO-gray?style=for-the-badge&logo=github)](https://github.com/JVPhoenix/loteamento-api)
 
 ## Technologies used on the app
 
@@ -21,6 +20,15 @@ Sooo, thats all, thanks for reading.
 ![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
 ![TypeScript](https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white)
 ![TailwindCSS](https://img.shields.io/badge/tailwindcss-%2338B2AC.svg?style=for-the-badge&logo=tailwind-css&logoColor=white)
+
+## Running it
+
+The website and its server routes live in this repository, and the data is stored on MongoDB.
+
+1. `npm install`
+2. Create a `.env` file with `DATABASE_URL` (the only variable needed)
+3. `npm run criar-administrador` creates the first admin access
+4. `npm run dev`, and `npm test` to run the tests
 
 ## Deployed with Netlify.
 

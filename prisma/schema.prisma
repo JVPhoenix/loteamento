@@ -1,0 +1,108 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"] // o segundo é o servidor da Netlify
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Lotes {
+  id                 String  @id @default(auto()) @map("_id") @db.ObjectId
+  value              Int
+  label              String
+  price              Float
+  size               String
+  phase              Int
+  situation          String
+  reservedBy         String?
+  reservedFor        String?
+  reservedForContact String?
+  reservedDate       String?
+}
+
+// Valor somado às parcelas de "from" até "to" (sem "to": até a última)
+type ContractSurcharge {
+  amount   Float
+  from     Int
+  to       Int?
+  readjust Boolean? // sobe 5% a cada 12 parcelas
+}
+
+// Particularidades do contrato. Sem elas: parcelas mensais, com reajuste anual.
+type ContractRules {
+  interval       Int? // meses entre as parcelas
+  dueDay         Int? // novo dia de vencimento, no mesmo mês de antes
+  noReadjust     Boolean?
+  deferredMonths Int? // meses que as parcelas foram adiadas por acordo
+  balance        Float? // saldo avulso: positivo é dívida do cliente, negativo é crédito
+  surcharges     ContractSurcharge[]
+}
+
+// Cada pagamento recebido. "paymentList" continua com uma data por parcela paga.
+type Receipt {
+  date          String // dd-mm-aaaa
+  amount        Float // valor recebido, sem a multa
+  fee           Float // multa e juros, que não abatem o contrato
+  installments  Int // parcelas quitadas por este pagamento
+  balanceChange Float // quanto mudou o saldo avulso do contrato
+  registeredBy  String
+}
+
+model Clients {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  name            String
+  cpf             String
+  birth           String
+  address         String
+  phone           String
+  digitalContract String   @default("")
+  contractNumber  String
+  phase           Int
+  lote            String
+  dimension       String
+  price           Float
+  plan            Int
+  startDate       String
+  paymentList     String[] @default([""])
+  standard        Boolean  @default(true)
+  entrance        Float?
+  obs             String?
+  status          Boolean? @default(true)
+  rules           ContractRules?
+  receipts        Receipt[]
+}
+
+model Photos {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  value  Int
+  url    String
+  type   String
+  phase  Int
+  width  Int?
+  height Int?
+}
+
+model Users {
+  login      String  @id @map("_id") // CPF só com números, ou nome de usuário
+  name       String
+  password   String // scrypt: "sal:resumo"
+  role       String
+  birth      String? // cliente: vê só os contratos do CPF com este nascimento
+  mustChange Boolean @default(true) // senha provisória, precisa ser trocada
+}
+
+// O cookie leva um código sorteado, e aqui fica só o resumo dele
+model Sessions {
+  id        String   @id @map("_id")
+  login     String
+  expiresAt DateTime
+}
+
+// Tentativas de entrar erradas, por login e por endereço de internet
+model LoginAttempts {
+  id    String   @id @map("_id")
+  count Int
+  until DateTime
+}
