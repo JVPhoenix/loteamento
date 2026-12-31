@@ -11,7 +11,6 @@ const links = [
   { href: PageSelector.Lotes, label: "Lotes" },
   { href: PageSelector.Photos, label: "Fotos" },
   { href: PageSelector.Contact, label: "Contato" },
-  { href: PageSelector.ClientArea, label: "Área do cliente" },
 ];
 
 export default function PublicLayout({ children }: PropsWithChildren) {
@@ -30,18 +29,19 @@ export default function PublicLayout({ children }: PropsWithChildren) {
           {label}
         </Link>
       ))}
-      {!loading &&
-        (isStaff ? (
-          <Link href={PageSelector.Admin} className="rounded-lg bg-yellow1 px-4 py-2 text-black1">
-            Painel
-          </Link>
-        ) : (
-          logged && (
-            <button type="button" onClick={signOut} className="py-2 hover:text-yellow1">
-              Sair
-            </button>
-          )
-        ))}
+      {!loading && (
+        <Link
+          href={isStaff ? PageSelector.Admin : PageSelector.ClientArea}
+          className="rounded-lg bg-yellow1 px-4 py-2 text-black1"
+        >
+          {isStaff ? "Painel" : logged ? "Meu contrato" : "Entrar"}
+        </Link>
+      )}
+      {logged && (
+        <button type="button" onClick={signOut} className="py-2 hover:text-yellow1">
+          Sair
+        </button>
+      )}
     </>
   );
 
