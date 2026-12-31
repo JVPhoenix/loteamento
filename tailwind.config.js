@@ -11,6 +11,9 @@ module.exports = {
         black1: "#2b2b2b",
         gray1: "#b4b4b4",
         yellow1: "#ffcc29",
+        brand: "#2e6b2f",
+        brandDark: "#1f4d22",
+        paper: "#f6f7f2",
       },
       dropShadow: {
         titles: [

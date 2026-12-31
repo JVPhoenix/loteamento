@@ -1,5 +1,5 @@
 import AdminSearch from "@/components/admin/landpages/buscar";
-import NewClient from "@/components/admin/landpages/novo-cliente";
+import NewSale from "@/components/admin/landpages/nova-venda";
 import AdminPersonalizedQuotes from "@/components/admin/landpages/orcamentos-personalizados";
 import AdminReadjustClient from "@/components/admin/landpages/reajuste/reajuste-de-cliente";
 import AdminReadjustSimulate from "@/components/admin/landpages/reajuste/simular-reajuste";
@@ -80,7 +80,7 @@ export default function Home() {
           pathname === PageSelector.AdminNewClient &&
           (checkRoles(UserRoles.Admins) || checkRoles(UserRoles.Employee))
         ) {
-          return <NewClient />;
+          return <NewSale />;
         } else if (
           pathname === PageSelector.AdminShowReservations &&
           (checkRoles(UserRoles.Admins) || checkRoles(UserRoles.Sales) || checkRoles(UserRoles.Employee))

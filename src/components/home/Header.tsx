@@ -23,6 +23,7 @@ import {
   Logout,
   Search,
   AccountCircleOutlined,
+  AddHomeOutlined,
   EventAvailableOutlined,
   EditCalendarOutlined,
   PriceChangeOutlined,
@@ -122,7 +123,7 @@ export default function Header(props: HeaderInterface) {
       (checkRoles(UserRoles.Admins) || checkRoles(UserRoles.Employee)) &&
       page === PageSelector.AdminNewClient
     ) {
-      return "Novo Cliente";
+      return "Nova Venda";
     } else if (page === PageSelector.ClientSearch) {
       return "Área do Cliente";
     } else if (page === PageSelector.MyProfile) {
@@ -413,6 +414,14 @@ export default function Header(props: HeaderInterface) {
                               </ListItemIcon>
                               <ListItemText>Buscar</ListItemText>
                             </MenuItem>
+                            {(checkRoles(UserRoles.Admins) || checkRoles(UserRoles.Employee)) && (
+                              <MenuItem onClick={() => Router.push(PageSelector.AdminNewClient)}>
+                                <ListItemIcon>
+                                  <AddHomeOutlined />
+                                </ListItemIcon>
+                                <ListItemText>Nova Venda</ListItemText>
+                              </MenuItem>
+                            )}
                             <MenuItem onClick={() => Router.push(PageSelector.AdminShowReservations)}>
                               <ListItemIcon>
                                 <EventAvailableOutlined />

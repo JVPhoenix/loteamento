@@ -6,7 +6,7 @@ interface AdminContractRulesInterface {
   onChange: (rules: ContractRules) => void;
 }
 
-const inputStyle = "text-center rounded-lg text-black p-2 border-4 border-white w-32";
+const inputStyle = "text-center rounded-lg text-black p-2 border-2 border-gray-400 w-32";
 
 export default function AdminContractRules({ rules, onChange }: AdminContractRulesInterface) {
   const surcharges = rules.surcharges ?? [];
@@ -35,7 +35,7 @@ export default function AdminContractRules({ rules, onChange }: AdminContractRul
     setSurcharges(surcharges.map((item, i) => (i === index ? { ...item, ...change } : item)));
 
   return (
-    <div className="flex flex-col items-center gap-4 text-white">
+    <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-center">Preencha só o que for diferente neste contrato.</p>
       <div className="grid response:grid-cols-2 gap-4">
         {numberInput("Meses entre as parcelas", rules.interval, (interval) => onChange({ ...rules, interval }))}
@@ -74,14 +74,14 @@ export default function AdminContractRules({ rules, onChange }: AdminContractRul
             Com reajuste anual
           </label>
           <Button
-            className="p-2 hover:text-red-500 hover:border-red-500"
+            className="p-2 border-gray-400 text-inherit hover:text-red-500 hover:border-red-500"
             onClick={() => setSurcharges(surcharges.filter((_, i) => i !== index))}
           >
             Remover
           </Button>
         </div>
       ))}
-      <Button className="p-2" onClick={() => setSurcharges([...surcharges, {}])}>
+      <Button className="p-2 border-gray-400 text-inherit" onClick={() => setSurcharges([...surcharges, {}])}>
         Adicionar valor a parcelas
       </Button>
     </div>

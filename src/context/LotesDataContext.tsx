@@ -21,6 +21,7 @@ type LotesDataContextType = {
   lotesData: LotesDataInterface[] | null;
   handleSubmit: (infos: LotesInfosSUBMIT, methodSelection: Methods) => void;
   lotesResponseData: number;
+  reloadLotes: () => void;
   setLotesResponseData: Dispatch<React.SetStateAction<number>>;
 };
 
@@ -28,6 +29,7 @@ export const LotesDataContext = createContext<LotesDataContextType>({
   lotesData: null,
   handleSubmit: () => undefined,
   lotesResponseData: 0,
+  reloadLotes: () => undefined,
   setLotesResponseData: () => null,
 });
 
@@ -41,6 +43,9 @@ export function LotesDataContextProvider(loteInfos: React.PropsWithChildren) {
   const [lotesData, setLotesData] = useState<LotesDataInterface[] | null>(null);
   const [lotesResponseData, setLotesResponseData] = useState<number>(0);
 
+  const [reloads, setReloads] = useState<number>(0);
+  const reloadLotes = () => setReloads((count) => count + 1);
+
   useEffect(() => {
     fetch("/api/lotes")
       .then((res) => {
@@ -51,7 +56,7 @@ export function LotesDataContextProvider(loteInfos: React.PropsWithChildren) {
         setLotesData(data);
       })
       .catch((error) => console.error(error));
-  }, [lotesResponseData]);
+  }, [lotesResponseData, reloads]);
 
   const handleSubmit = (loteInfos: LotesInfosSUBMIT, methodSelection: Methods) => {
     // Zera antes de enviar, para que duas respostas iguais seguidas sejam percebidas pelas telas
@@ -71,7 +76,7 @@ export function LotesDataContextProvider(loteInfos: React.PropsWithChildren) {
   };
 
   return (
-    <LotesDataContext.Provider value={{ lotesData, handleSubmit, lotesResponseData, setLotesResponseData }}>
+    <LotesDataContext.Provider value={{ lotesData, handleSubmit, lotesResponseData, setLotesResponseData, reloadLotes }}>
       {loteInfos.children}
     </LotesDataContext.Provider>
   );

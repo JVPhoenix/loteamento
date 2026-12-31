@@ -2,6 +2,7 @@ import AdminSearchFilters from "@/components/admin/others/AdminSearchFilters";
 import AdminSearchSelect from "@/components/admin/others/AdminSearchSelect";
 import ClientPageContent from "@/components/client/ClientPageContent";
 import { useClientsData } from "@/context/ClientsDataContext";
+import { useLotesData } from "@/context/LotesDataContext";
 import { ClientsDataInterface, FilterSelector, Methods, PageSelector, StatusResponses, UserRoles } from "@/types";
 import { useEffect, useState } from "react";
 import { twMerge } from "tailwind-merge";
@@ -19,6 +20,7 @@ interface AdminSearchInterface {
 
 export default function AdminSearch({ checkRoles }: AdminSearchInterface) {
   const { clientsData, clientsResponseData, handleSubmit, setClientsResponseData } = useClientsData();
+  const { reloadLotes } = useLotesData();
 
   // HANDLES useState SECTION
   const [selectedClient, setSelectedClient] = useState<ClientsDataInterface | null>(null);
@@ -128,6 +130,7 @@ export default function AdminSearch({ checkRoles }: AdminSearchInterface) {
     if (clientsResponseData === StatusResponses.Success) {
       clearValue();
       setResponsesPopup(StatusResponses.Success);
+      reloadLotes(); // Encerrar ou reativar um contrato muda a situação do lote
       setStage(null);
       setState(null);
     } else if (clientsResponseData === StatusResponses.Failure) {
@@ -181,14 +184,14 @@ export default function AdminSearch({ checkRoles }: AdminSearchInterface) {
         )}
         {(checkRoles(UserRoles.Admins) || checkRoles(UserRoles.Employee)) && !selectedClient ? (
           <Link href={PageSelector.AdminNewClient}>
-            <Button className="mt-4 hover:text-green-500 hover:border-green-500">Adicionar um novo Cliente</Button>
+            <Button className="mt-4 hover:text-green-500 hover:border-green-500">Nova Venda</Button>
           </Link>
         ) : (checkRoles(UserRoles.Admins) || checkRoles(UserRoles.Employee)) && selectedClient?.status ? (
           <Button
             className="hover:text-red-500 hover:border-red-500"
             onClick={() => handleActionType(Methods.Client_DELETE, "OptionConfirm")}
           >
-            Deletar este Cliente
+            Encerrar contrato (desistente)
           </Button>
         ) : checkRoles(UserRoles.Admins) && selectedClient && !selectedClient?.status ? (
           <Button
@@ -228,12 +231,19 @@ export default function AdminSearch({ checkRoles }: AdminSearchInterface) {
                   : actionType === Methods.Rules_EDIT
                   ? "REGRAS DO CONTRATO"
                   : actionType === Methods.Client_DELETE
-                  ? "DESEJA MESMO DELETAR ESTE CLIENTE?"
+                  ? "DESEJA MESMO ENCERRAR ESTE CONTRATO?"
                   : actionType === Methods.Client_ACTIVATE
                   ? "DESEJA MESMO REATIVAR ESTE CLIENTE?"
                   : null}
               </h1>
             </div>
+            {(actionType === Methods.Client_DELETE || actionType === Methods.Client_ACTIVATE) && (
+              <p className="text-center max-w-lg px-4 mb-4">
+                {actionType === Methods.Client_DELETE
+                  ? "O cliente passa a desistente e o lote volta a ficar livre no mapa."
+                  : "O lote volta a ficar vendido. Se ele já estiver com outra pessoa, a reativação não é feita."}
+              </p>
+            )}
             {actionType === Methods.Rules_EDIT && (
               <>
                 <AdminContractRules rules={editRules} onChange={(rules) => (setEditRules(rules), setError(false))} />

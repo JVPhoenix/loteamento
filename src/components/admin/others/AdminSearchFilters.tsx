@@ -20,8 +20,7 @@ export default function AdminSearchFilters(props: AdminClientSelectInterface) {
       <h1 className="text-white drop-shadow-titles text-2xl response:text-3xl font-bold select-none mb-2 mt-6">
         {props.page === PageSelector.AdminReadjustClient || props.page === PageSelector.AdminSearch
           ? "SELECIONE UM CLIENTE"
-          : props.page === PageSelector.AdminReadjustSimulate ||
-            (props.page === PageSelector.AdminNewClient && props.lotesStatus === LotesStatus.Free)
+          : props.page === PageSelector.AdminReadjustSimulate
           ? "SELECIONE UMA ETAPA"
           : props.page === PageSelector.AdminShowReservations || props.lotesStatus === LotesStatus.Blocked
           ? "SELECIONE UMA RESERVA"
@@ -34,8 +33,7 @@ export default function AdminSearchFilters(props: AdminClientSelectInterface) {
         {props.page !== PageSelector.AdminReadjustSimulate &&
           props.page !== PageSelector.AdminShowReservations &&
           props.page !== PageSelector.AdminEditReservations &&
-          props.page !== PageSelector.AdminPersonalizedQuote &&
-          props.page !== PageSelector.AdminNewClient && (
+          props.page !== PageSelector.AdminPersonalizedQuote && (
             <div className="flex flex-col items-center gap-3">
               <h1 className="text-white text-xl response:text-2xl font-bold select-none">Situação</h1>
               <div className="flex flex-wrap justify-center gap-3">
