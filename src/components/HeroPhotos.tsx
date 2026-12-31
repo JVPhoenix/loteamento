@@ -2,7 +2,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
-const photos = ["/capa-1.webp", "/capa-2.webp", "/capa-3.webp", "/capa-4.webp"];
+const photos = ["/capa-1.webp", "/capa-2.webp", "/capa-3.webp"];
 const SECONDS = 6;
 
 // Fotos de fundo que se alternam sozinhas. Quem pediu menos animação no aparelho vê a primeira parada.
