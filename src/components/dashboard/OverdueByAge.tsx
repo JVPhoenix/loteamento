@@ -5,7 +5,7 @@ export function OverdueByAge({ groups }: { groups: ReturnType<typeof overdueByAg
   const max = Math.max(1, ...groups.map(({ amount }) => amount));
   return (
     <ul className="flex flex-col gap-4">
-      {groups.map(({ label, clients, amount }) => (
+      {groups.map(({ label, clients, amount }, i) => (
         <li key={label}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <span>
@@ -18,7 +18,10 @@ export function OverdueByAge({ groups }: { groups: ReturnType<typeof overdueByAg
           </div>
           <div aria-hidden className="mt-1 h-3">
             {amount > 0 && (
-              <div className="h-full min-w-1 rounded-r bg-chartRed" style={{ width: `${(amount / max) * 100}%` }} />
+              <div
+                className="h-full min-w-1 origin-left animate-growRight rounded-r bg-chartRed"
+                style={{ width: `${(amount / max) * 100}%`, animationDelay: `${i * 60}ms` }}
+              />
             )}
           </div>
         </li>

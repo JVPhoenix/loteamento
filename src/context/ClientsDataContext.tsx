@@ -36,13 +36,15 @@ export function ClientsDataContextProvider({ children }: PropsWithChildren) {
   const [clientsData, setClientsData] = useState<ClientsDataInterface[] | null>(null);
   const [failed, setFailed] = useState(false);
   const { reloadLotes } = useLotesData();
-  const { isStaff } = useSession();
+  const { isStaff, loading } = useSession();
   const pathname = usePathname();
-  const canLoad = isStaff && !!pathname?.startsWith("/admin");
+  // Busca junto com a verificação do acesso, sem esperar por ela. Sem acesso, o servidor recusa.
+  const canLoad = (isStaff || loading) && !!pathname?.startsWith("/admin");
 
   const reloadClients = useCallback(async () => {
     try {
       const response = await fetch("/api/clients");
+      if (response.status === 401 || response.status === 403) return;
       if (!response.ok) throw new Error(`Erro ${response.status} ao carregar clientes`);
       setClientsData(await response.json());
       setFailed(false);
@@ -56,6 +58,7 @@ export function ClientsDataContextProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!canLoad) {
       setClientsData(null);
+      setFailed(false);
       return;
     }
     const refresh = () => {

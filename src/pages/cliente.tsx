@@ -1,5 +1,6 @@
 import { ChangePasswordForm } from "@/components/account";
 import ContractView from "@/components/clients/ContractView";
+import { Loading } from "@/components/Loading";
 import { Card, Field, inputStyle, linkButton, PageTitle, primaryButton } from "@/components/ui";
 import { useSession } from "@/context/SessionContext";
 import { ClientsDataInterface, PageSelector } from "@/types";
@@ -27,7 +28,7 @@ function MyContracts() {
   }, []);
 
   if (failed) return <p role="alert">Não foi possível carregar agora. Atualize a página para tentar de novo.</p>;
-  if (!contracts) return <p role="status">Carregando...</p>;
+  if (!contracts) return <Loading />;
   if (!contracts.length) {
     return isStaff ? (
       <Card>
@@ -57,7 +58,11 @@ function MyContracts() {
           </select>
         </Field>
       )}
-      {selected && <ContractView client={selected} />}
+      {selected && (
+        <div key={selected.id} className="flex animate-page flex-col gap-4">
+          <ContractView client={selected} />
+        </div>
+      )}
     </>
   );
 }
@@ -84,7 +89,7 @@ export default function ClientArea() {
         )}
       </div>
       {!ready ? (
-        <p role="status">Carregando...</p>
+        <Loading />
       ) : changing ? (
         <ChangePasswordForm onDone={() => setChanging(false)} />
       ) : (

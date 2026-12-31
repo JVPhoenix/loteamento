@@ -3,6 +3,7 @@ import { UserRoles } from "@/types";
 import { MIN_PASSWORD, passwordError } from "@/utils/login";
 import { send } from "@/utils/request";
 import { FormEvent, useState } from "react";
+import { Busy } from "./Loading";
 import { Card, ErrorText, Field, inputStyle, primaryButton } from "./ui";
 
 export function SignInForm() {
@@ -45,7 +46,7 @@ export function SignInForm() {
           <ErrorText>{error}</ErrorText>
         </div>
         <button type="submit" className={primaryButton} disabled={busy}>
-          {busy ? "Entrando..." : "Entrar"}
+          {busy ? <Busy>Entrando</Busy> : "Entrar"}
         </button>
         <p className="text-sm text-gray-300">
           Cliente no primeiro acesso: entre com o CPF, e a senha é a sua data de nascimento, só com números (exemplo:
@@ -113,7 +114,7 @@ export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
           <ErrorText>{error}</ErrorText>
         </div>
         <button type="submit" className={primaryButton} disabled={busy}>
-          {busy ? "Salvando..." : "Salvar senha"}
+          {busy ? <Busy>Salvando</Busy> : "Salvar senha"}
         </button>
       </Card>
     </form>

@@ -1,7 +1,7 @@
 import { Column, ColumnChart } from "@/components/dashboard/ColumnChart";
 import { MonthSummary } from "@/components/dashboard/MonthSummary";
 import { OverdueByAge } from "@/components/dashboard/OverdueByAge";
-import { Card, Field, inputStyle, linkButton, money, PageTitle } from "@/components/ui";
+import { Card, Field, inputStyle, linkButton, money, PageTitle, primaryButton } from "@/components/ui";
 import { useClientsData } from "@/context/ClientsDataContext";
 import { useLotesData } from "@/context/LotesDataContext";
 import { ClientsDataInterface, LotesStatus, PageSelector } from "@/types";
@@ -70,17 +70,27 @@ const List = ({ empty, children }: { empty: string; children: ReactNode[] }) =>
 const clientLink = (client: ClientsDataInterface) => `${PageSelector.AdminClients}?cliente=${client.id}`;
 
 export default function AdminHome() {
-  const { clientsData, failed } = useClientsData();
-  const { lotesData } = useLotesData();
+  const { clientsData, reloadClients } = useClientsData();
+  const { lotesData, reloadLotes } = useLotesData();
   const [range, setRange] = useState(LAST_12);
   const [month, setMonth] = useState(() => addMonths(monthOf(new Date()), -1));
   const months = useMemo(() => monthlyTotals(clientsData ?? []), [clientsData]);
 
   if (!clientsData || !lotesData) {
     return (
-      <p className="p-6" role="status">
-        {failed ? "Não foi possível carregar os dados. Atualize a página para tentar de novo." : "Carregando..."}
-      </p>
+      <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+        <p>Não foi possível carregar os dados. Confira a internet.</p>
+        <button
+          type="button"
+          className={primaryButton}
+          onClick={() => {
+            reloadClients();
+            reloadLotes();
+          }}
+        >
+          Tentar de novo
+        </button>
+      </div>
     );
   }
 

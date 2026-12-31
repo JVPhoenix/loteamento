@@ -3,16 +3,25 @@ import { db } from "@/server/db";
 import { ConflictError, RequestError } from "@/server/errors";
 import { handler } from "@/server/handler";
 import { LotesStatus } from "@/types";
+import type { Lotes } from "@prisma/client";
 
-const PUBLIC_FIELDS = { id: true, value: true, label: true, price: true, size: true, phase: true, situation: true };
+const publicFields = ({ id, value, label, price, size, phase, situation }: Lotes) => ({
+  id,
+  value,
+  label,
+  price,
+  size,
+  phase,
+  situation,
+});
 const text = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 200) : "");
 
 export default handler({
   // O público vê os lotes, mas não quem reservou
   GET: async (req) => {
-    const user = await getUser(req);
+    const [user, lotes] = await Promise.all([getUser(req), db.lotes.findMany()]);
     const isStaff = !!user && !user.mustChange && (STAFF as string[]).includes(user.role);
-    return isStaff ? db.lotes.findMany() : db.lotes.findMany({ select: PUBLIC_FIELDS });
+    return isStaff ? lotes : lotes.map(publicFields);
   },
 
   // Reservar, editar a reserva ou removê-la. Vender é em /api/vendas.

@@ -1,4 +1,5 @@
 import { Card, Field, inputStyle, linkButton, PageTitle, primaryButton, Row, secondaryButton } from "@/components/ui";
+import { Busy, Loading } from "@/components/Loading";
 import { useClientsData } from "@/context/ClientsDataContext";
 import { ClientsDataInterface, PageSelector } from "@/types";
 import {
@@ -181,7 +182,7 @@ function ContractPage({ client }: { client: ClientsDataInterface }) {
       )}
       <div className="flex flex-wrap gap-3">
         <button type="button" className={primaryButton} disabled={busy} onClick={download}>
-          {busy ? "Gerando..." : "Baixar contrato em PDF"}
+          {busy ? <Busy>Gerando</Busy> : "Baixar contrato em PDF"}
         </button>
         <Link className={secondaryButton} href={PageSelector.AdminClients}>
           Ver clientes
@@ -205,7 +206,7 @@ export default function AdminContract() {
       {client ? (
         <ContractPage key={client.id} client={client} />
       ) : !clientsData ? (
-        <p>Carregando...</p>
+        <Loading />
       ) : (
         <p>
           Contrato não encontrado.{" "}

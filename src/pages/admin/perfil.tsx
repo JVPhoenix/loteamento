@@ -1,5 +1,6 @@
 import { ChangePasswordForm } from "@/components/account";
 import { Card, ErrorText, Field, inputStyle, PageTitle, primaryButton, Row } from "@/components/ui";
+import { Busy, Loading } from "@/components/Loading";
 import { useLotesData } from "@/context/LotesDataContext";
 import { useSession } from "@/context/SessionContext";
 import { UserRoles } from "@/types";
@@ -73,7 +74,7 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => Pr
           {saved && "Dados salvos."}
         </p>
         <button type="submit" className={primaryButton} disabled={busy}>
-          {busy ? "Salvando..." : "Salvar dados"}
+          {busy ? <Busy>Salvando</Busy> : "Salvar dados"}
         </button>
       </Card>
     </form>
@@ -101,7 +102,7 @@ export default function AdminProfile() {
       <PageTitle>Meu perfil</PageTitle>
       <h1 className="text-3xl font-bold text-yellow1">Meu perfil</h1>
       {profile ? (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="grid animate-appear items-start gap-4 lg:grid-cols-2">
           <ProfileForm
             profile={profile}
             onSaved={async () => {
@@ -116,10 +117,10 @@ export default function AdminProfile() {
             </p>
           </div>
         </div>
+      ) : failed ? (
+        <p role="alert">Não foi possível carregar o perfil. Atualize a página para tentar de novo.</p>
       ) : (
-        <p role="status">
-          {failed ? "Não foi possível carregar o perfil. Atualize a página para tentar de novo." : "Carregando..."}
-        </p>
+        <Loading />
       )}
     </div>
   );

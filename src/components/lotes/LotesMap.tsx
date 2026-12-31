@@ -45,7 +45,7 @@ export default function LotesMap(props: LotesMapInterface) {
       <g key={index} transform={group.transform}>
         {group.paths.map(({ id, d }) => {
           const lote = byPath.get(id);
-          if (!clickable) return <path key={id} d={d} className={twMerge("transition-colors", look(lote).fill)} />;
+          if (!clickable) return <path key={id} d={d} className={twMerge("transition-colors duration-300", look(lote).fill)} />;
 
           const available = !!lote && canSelect(lote);
           return (
@@ -53,7 +53,7 @@ export default function LotesMap(props: LotesMapInterface) {
               key={id}
               data-lote={id}
               d={d}
-              className={available ? "cursor-pointer fill-black opacity-0 hover:opacity-20" : "fill-transparent"}
+              className={available ? "cursor-pointer fill-black opacity-0 transition-opacity hover:opacity-20" : "fill-transparent"}
               onClick={() => available && onSelect(lote)}
             >
               <title>{`${id.replace(/_/g, " ")} (${look(lote).label.toLowerCase()})`}</title>
@@ -79,7 +79,7 @@ export default function LotesMap(props: LotesMapInterface) {
               width={width}
               height={height}
               preserveAspectRatio="none"
-              className="pointer-events-none"
+              className="pointer-events-none animate-appear"
             />
           )}
           {layer(true)}

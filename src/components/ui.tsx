@@ -1,19 +1,20 @@
 import Head from "next/head";
 import { cloneElement, ReactElement, ReactNode, useEffect, useId, useRef } from "react";
 import { twMerge } from "tailwind-merge";
+import { Busy } from "./Loading";
 
 export const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export const inputStyle =
   "w-full rounded-lg border border-gray-500 bg-surface p-3 text-base text-white outline-none focus:border-yellow1 focus:ring-2 focus:ring-yellow1/40 aria-[invalid=true]:border-red-400";
 export const primaryButton =
-  "inline-block rounded-lg bg-brand px-5 py-3 text-center font-bold text-white hover:bg-brandDark disabled:cursor-wait disabled:opacity-60";
+  "inline-block rounded-lg bg-brand px-5 py-3 text-center font-bold text-white hover:bg-brandDark active:scale-[0.98] disabled:cursor-wait disabled:opacity-60";
 export const secondaryButton =
-  "inline-block rounded-lg border border-gray-500 bg-surface px-5 py-3 text-center font-bold text-white hover:border-yellow1 disabled:opacity-60";
+  "inline-block rounded-lg border border-gray-500 bg-surface px-5 py-3 text-center font-bold text-white hover:border-yellow1 active:scale-[0.98] disabled:opacity-60";
 export const linkButton = "font-bold text-yellow1 underline underline-offset-4 hover:text-white";
 export const choiceStyle = (active: boolean) =>
   twMerge(
-    "rounded-lg border border-gray-500 bg-surface px-4 py-3 font-bold hover:border-yellow1",
+    "rounded-lg border border-gray-500 bg-surface px-4 py-3 font-bold hover:border-yellow1 active:scale-[0.98]",
     active && "border-brand bg-brand text-white",
   );
 
@@ -25,7 +26,7 @@ export const PageTitle = ({ children }: { children: string }) => (
 
 export const ErrorText = ({ id, children }: { id?: string; children?: ReactNode }) =>
   children ? (
-    <p id={id} data-erro className="text-sm font-bold text-red-400">
+    <p id={id} data-erro className="animate-appear text-sm font-bold text-red-400">
       {children}
     </p>
   ) : null;
@@ -124,7 +125,7 @@ export function Modal({ title, onClose, confirmLabel, onConfirm, busy, error, da
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
-      className="w-[min(36rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface p-6 text-white backdrop:bg-black/60"
+      className="animate-dialog w-[min(36rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface p-6 text-white backdrop:bg-black/60"
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) onClose();
@@ -149,7 +150,7 @@ export function Modal({ title, onClose, confirmLabel, onConfirm, busy, error, da
           disabled={busy}
           onClick={onConfirm}
         >
-          {busy ? "Salvando..." : confirmLabel}
+          {busy ? <Busy>Salvando</Busy> : confirmLabel}
         </button>
       </div>
     </dialog>

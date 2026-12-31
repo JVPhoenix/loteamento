@@ -8,12 +8,14 @@ type LoteChange = { id: string } & Partial<
 
 interface LotesDataContextType {
   lotesData: LotesDataInterface[] | null;
+  failed: boolean;
   reloadLotes: () => Promise<void>;
   saveLote: (change: LoteChange) => Promise<string>;
 }
 
 const LotesDataContext = createContext<LotesDataContextType>({
   lotesData: null,
+  failed: false,
   reloadLotes: async () => undefined,
   saveLote: async () => "",
 });
@@ -22,14 +24,17 @@ export const useLotesData = () => useContext(LotesDataContext);
 
 export function LotesDataContextProvider({ children }: PropsWithChildren) {
   const [lotesData, setLotesData] = useState<LotesDataInterface[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
   const reloadLotes = useCallback(async () => {
     try {
       const response = await fetch("/api/lotes");
       if (!response.ok) throw new Error(`Erro ${response.status} ao carregar lotes`);
       setLotesData(await response.json());
+      setFailed(false);
     } catch (error) {
       console.error(error);
+      setFailed(true);
     }
   }, []);
 
@@ -44,6 +49,6 @@ export function LotesDataContextProvider({ children }: PropsWithChildren) {
   };
 
   return (
-    <LotesDataContext.Provider value={{ lotesData, reloadLotes, saveLote }}>{children}</LotesDataContext.Provider>
+    <LotesDataContext.Provider value={{ lotesData, failed, reloadLotes, saveLote }}>{children}</LotesDataContext.Provider>
   );
 }

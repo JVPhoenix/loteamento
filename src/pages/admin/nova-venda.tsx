@@ -18,6 +18,7 @@ import {
   Row,
   secondaryButton,
 } from "@/components/ui";
+import { Loading } from "@/components/Loading";
 import { useClientsData } from "@/context/ClientsDataContext";
 import { useLotesData } from "@/context/LotesDataContext";
 import { LotesDataInterface, LotesStatus, PageSelector } from "@/types";
@@ -228,7 +229,7 @@ export default function NewSale() {
             />
 
             {!lotesData ? (
-              <p>Carregando lotes...</p>
+              <Loading />
             ) : (
               <>
                 <LotesMap

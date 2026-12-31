@@ -1,3 +1,4 @@
+import { Loading } from "@/components/Loading";
 import { Card, Field, inputStyle, linkButton, Modal, PageTitle, primaryButton } from "@/components/ui";
 import { UserRoles } from "@/types";
 import { send } from "@/utils/request";
@@ -101,8 +102,8 @@ export default function AdminTeam() {
       </div>
 
       <Card>
-        {!team && <p role="status">{failed ? "Não foi possível carregar a equipe." : "Carregando..."}</p>}
-        <ul>
+        {!team && (failed ? <p role="alert">Não foi possível carregar a equipe.</p> : <Loading />)}
+        <ul className={team ? "animate-appear" : "hidden"}>
           {team?.map((member) => (
             <li
               key={member.login}

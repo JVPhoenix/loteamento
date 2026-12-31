@@ -1,4 +1,5 @@
 import AdminLayout from "@/components/layout/AdminLayout";
+import RouteProgress from "@/components/layout/RouteProgress";
 import PublicLayout from "@/components/layout/PublicLayout";
 import { ClientsDataContextProvider } from "@/context/ClientsDataContext";
 import { LotesDataContextProvider } from "@/context/LotesDataContext";
@@ -19,6 +20,7 @@ export default function App({ Component, pageProps, router }: AppProps) {
         <LotesDataContextProvider>
           <ClientsDataContextProvider>
             <PhotosDataContextProvider>
+              <RouteProgress />
               <Layout>
                 <Component {...pageProps} />
               </Layout>

@@ -23,7 +23,7 @@ export default function AdminClients() {
 
   if (selected) {
     return (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:p-6">
+      <div key={selected.id} className="mx-auto flex w-full max-w-5xl animate-page flex-col gap-4 p-4 md:p-6">
         <PageTitle>Contrato</PageTitle>
         <Link className={`${linkButton} self-start`} href={`${PageSelector.AdminClients}${filter}`}>
           Voltar para a lista
@@ -46,7 +46,7 @@ export default function AdminClients() {
     .sort((a, b) => a.client.name.localeCompare(b.client.name, "pt-BR"));
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6">
+    <div key="lista" className="mx-auto flex w-full max-w-7xl animate-page flex-col gap-4 p-4 md:p-6">
       <PageTitle>Clientes</PageTitle>
       <h1 className="text-3xl font-bold text-yellow1">Clientes</h1>
 
@@ -86,7 +86,7 @@ export default function AdminClients() {
           ? `${clients.length} ${clients.length === 1 ? "contrato" : "contratos"}`
           : failed
           ? "Não foi possível carregar os clientes. Atualize a página para tentar de novo."
-          : "Carregando clientes..."}
+          : ""}
       </p>
 
       <ul className="overflow-hidden rounded-xl border border-line bg-surface empty:hidden">

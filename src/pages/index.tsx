@@ -1,4 +1,5 @@
 import HeroPhotos from "@/components/HeroPhotos";
+import { Spinner } from "@/components/Loading";
 import LoteSelect from "@/components/lotes/LoteSelect";
 import LotesMap from "@/components/lotes/LotesMap";
 import { Card, Field, linkButton, money, PhaseTabs, primaryButton, Row } from "@/components/ui";
@@ -62,13 +63,17 @@ function LotesSection() {
                 .
               </p>
             )}
-            {!lotesData && <p>Carregando lotes...</p>}
+            {!lotesData && (
+              <p role="status" className="flex items-center gap-3">
+                <Spinner className="text-yellow1" /> Carregando os lotes
+              </p>
+            )}
             <Field label="Ou escolha na lista">
               <LoteSelect lotes={free.filter(({ id }) => !selectedIds.includes(id))} onSelect={toggle} />
             </Field>
             {selected.length > 0 && (
               <>
-                <dl>
+                <dl className="animate-appear">
                   <Row label="Tamanho">{selected.map((lote) => lote.size).join(", ")}</Row>
                   <Row label="À vista">{money(price)}</Row>
                   <Row label="Entrada (10%)">{money(price / 10)}</Row>

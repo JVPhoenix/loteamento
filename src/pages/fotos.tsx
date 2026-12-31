@@ -1,6 +1,7 @@
+import FadeInImage from "@/components/FadeInImage";
+import { Loading } from "@/components/Loading";
 import { PageTitle } from "@/components/ui";
 import { usePhotosData } from "@/context/PhotosDataContext";
-import Image from "next/image";
 
 export default function Photos() {
   const photos = usePhotosData()
@@ -11,11 +12,11 @@ export default function Photos() {
     <div className="mx-auto w-full max-w-7xl p-4 md:p-6">
       <PageTitle>Fotos</PageTitle>
       <h1 className="mb-4 text-3xl font-bold text-yellow1">Fotos</h1>
-      {!photos && <p>Carregando fotos...</p>}
+      {!photos && <Loading />}
       <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
         {photos?.map((photo) => (
           <figure key={photo.id} className="mb-4 break-inside-avoid overflow-hidden rounded-xl bg-surface">
-            <Image
+            <FadeInImage
               src={photo.url}
               alt={`Vista da ${photo.phase}ª etapa`}
               width={photo.width ?? 800}

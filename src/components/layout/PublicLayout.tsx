@@ -16,7 +16,7 @@ const links = [
 
 export default function PublicLayout({ children }: PropsWithChildren) {
   const { loading, logged, isStaff, firstName, signOut } = useSession();
-  const { asPath } = useRouter();
+  const { asPath, pathname } = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -54,13 +54,18 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                 </Link>
               ))}
             </nav>
-            {!loading && (logged ? <AccountMenu links={account} /> : signIn)}
+            {/* O espaço fica reservado, para os links não pularem */}
+            <div className="flex min-h-12 min-w-24 justify-end">
+              {!loading && (
+                <div className="flex animate-appear items-center">{logged ? <AccountMenu links={account} /> : signIn}</div>
+              )}
+            </div>
           </div>
           <details ref={menu} className="md:hidden">
             <summary className="cursor-pointer list-none rounded-lg border border-white/50 px-4 py-2 font-bold">
               Menu
             </summary>
-            <nav className="absolute inset-x-0 top-full flex flex-col border-t border-line bg-black p-2 font-bold">
+            <nav className="absolute inset-x-0 top-full flex animate-pop flex-col border-t border-line bg-black p-2 font-bold">
               {links.map(({ href, label }) => (
                 <Link key={href} href={href} className={accountItem}>
                   {label}
@@ -90,7 +95,11 @@ export default function PublicLayout({ children }: PropsWithChildren) {
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col">{children}</main>
+      <main className="flex flex-1 flex-col">
+        <div key={pathname} className="flex flex-1 animate-page flex-col">
+          {children}
+        </div>
+      </main>
 
       <footer id="contato" className="bg-black text-white">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 md:grid-cols-3 md:px-6">

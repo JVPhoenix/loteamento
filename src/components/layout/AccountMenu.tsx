@@ -39,13 +39,13 @@ export default function AccountMenu({ links, className }: AccountMenuInterface) 
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border border-gray-500 px-3 font-bold hover:border-yellow1 [&::-webkit-details-marker]:hidden">
         <span className="sr-only">Conta de</span>
         <span className="max-w-32 truncate">{firstName}</span>
-        <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180">
+        <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-180">
           <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </summary>
       <div
         className={twMerge(
-          "absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-line bg-surface p-2 shadow-lg shadow-black/50",
+          "absolute right-0 top-full z-50 mt-2 w-52 animate-pop rounded-xl border border-line bg-surface p-2 shadow-lg shadow-black/50",
           className,
         )}
       >

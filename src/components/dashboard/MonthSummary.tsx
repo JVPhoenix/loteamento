@@ -67,7 +67,9 @@ export function MonthSummary({ months, thisMonth, month, setMonth }: MonthSummar
           <p className="text-gray-300">
             {isThisMonth ? "Entrou até hoje em" : "Entrou em"} {monthTitle(current.period).toLowerCase()}
           </p>
-          <p className="text-4xl font-bold">{money(total)}</p>
+          <p key={current.period} className="animate-appear text-4xl font-bold">
+            {money(total)}
+          </p>
           {before && (
             <p className="mt-1 text-sm text-gray-300">
               {comparison(total, sumOf([before], "installments", "entrances"), before.period)}

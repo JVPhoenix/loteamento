@@ -12,8 +12,9 @@ const isPaymentList = (list: unknown): list is string[] =>
 
 export default handler({
   GET: async (req) => {
-    await requireRole(req, STAFF);
-    return db.clients.findMany();
+    // As duas consultas juntas, para esperar menos. Sem permissão, nada é enviado.
+    const [, clients] = await Promise.all([requireRole(req, STAFF), db.clients.findMany()]);
+    return clients;
   },
 
   PUT: async (req) => {

@@ -120,11 +120,16 @@ export function ColumnChart({
               >
                 <div
                   className={twMerge(
-                    "flex h-48 w-full flex-col-reverse items-center gap-0.5 rounded-t",
+                    "h-48 w-full rounded-t transition-colors",
                     i === active && "bg-white/10",
                     i === fixed && "bg-white/20",
                   )}
                 >
+                  {/* As colunas crescem da esquerda para a direita */}
+                  <div
+                    className="flex h-full origin-bottom animate-growUp flex-col-reverse items-center gap-0.5"
+                    style={{ animationDelay: `${i * 25}ms` }}
+                  >
                   {item.values.map(
                     (value, s) =>
                       value > 0 && (
@@ -135,6 +140,7 @@ export function ColumnChart({
                         />
                       ),
                   )}
+                  </div>
                 </div>
                 <span className={twMerge("mt-1 text-xs text-gray-300", i === active && "font-bold text-white")}>
                   {item.short ? (

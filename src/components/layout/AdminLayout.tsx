@@ -1,3 +1,5 @@
+import { useClientsData } from "@/context/ClientsDataContext";
+import { useLotesData } from "@/context/LotesDataContext";
 import { useSession } from "@/context/SessionContext";
 import { PageSelector } from "@/types";
 import Image from "next/image";
@@ -5,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { PropsWithChildren, useEffect } from "react";
 import { twMerge } from "tailwind-merge";
+import { SplashScreen } from "../Loading";
 import { linkButton } from "../ui";
 import AccountMenu from "./AccountMenu";
 
@@ -22,6 +25,8 @@ const pages = [
 
 export default function AdminLayout({ children }: PropsWithChildren) {
   const { loading, user, isStaff, isManager, isAdmin } = useSession();
+  const clients = useClientsData();
+  const lotes = useLotesData();
   const { pathname, replace } = useRouter();
   const ready = !!user && !user.mustChange;
   const menu = pages.filter((page) => (!page.managersOnly || isManager) && (!page.adminsOnly || isAdmin));
@@ -31,7 +36,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
     if (!loading && !ready) replace(PageSelector.Login);
   }, [loading, ready, replace]);
 
-  if (!ready) return <p className="min-h-screen bg-paper p-8 text-white">Carregando...</p>;
+  if (!ready) return <SplashScreen />;
 
   if (!allowed) {
     return (
@@ -44,8 +49,11 @@ export default function AdminLayout({ children }: PropsWithChildren) {
     );
   }
 
+  // O menu e o conteúdo aparecem juntos, quando os dados chegam. Depois as telas trocam sem espera.
+  if ((!clients.clientsData && !clients.failed) || (!lotes.lotesData && !lotes.failed)) return <SplashScreen />;
+
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-white lg:flex-row">
+    <div className="flex min-h-screen animate-appear flex-col bg-paper text-white lg:flex-row">
       <aside className="flex flex-col bg-black text-white lg:sticky lg:top-0 lg:h-screen lg:w-56 lg:shrink-0 lg:py-4">
         <div className="flex items-center justify-between px-4 py-2 lg:flex-col lg:items-start lg:gap-2">
           <Link href={PageSelector.Home} title="Ir para o site">
@@ -72,7 +80,11 @@ export default function AdminLayout({ children }: PropsWithChildren) {
             ))}
         </nav>
       </aside>
-      <main className="flex min-w-0 flex-1 flex-col">{children}</main>
+      <main className="flex min-w-0 flex-1 flex-col">
+        <div key={pathname} className="flex flex-1 animate-page flex-col">
+          {children}
+        </div>
+      </main>
     </div>
   );
 }
