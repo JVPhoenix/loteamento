@@ -89,6 +89,7 @@ model Users {
   name       String
   password   String // scrypt: "sal:resumo"
   role       String
+  cpf        String? // equipe: também serve para entrar, além do login. Só números.
   birth      String? // cliente: vê só os contratos do CPF com este nascimento
   mustChange Boolean @default(true) // senha provisória, precisa ser trocada
 }

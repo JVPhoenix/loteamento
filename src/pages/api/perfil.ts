@@ -1,15 +1,15 @@
-import { clientCpf, confirmPassword, firstName, readLogin, readName, requireRole, STAFF } from "@/server/auth";
+import { checkAvailable, confirmPassword, firstName, readLogin, readName, requireRole, STAFF } from "@/server/auth";
 import { db } from "@/server/db";
 import { ConflictError, RequestError } from "@/server/errors";
 import { handler } from "@/server/handler";
 import { LotesStatus } from "@/types";
-import { passwordError } from "@/utils/login";
+import { digits, passwordError } from "@/utils/login";
 
-// A pessoa da equipe muda o próprio nome e login. O cargo não muda aqui, e a senha em /api/senha.
+// A pessoa da equipe muda o próprio nome, login e CPF. O cargo não muda aqui, e a senha em /api/senha.
 export default handler({
   GET: async (req) => {
-    const { login, name, role } = await requireRole(req, STAFF);
-    return { login, name, role };
+    const { login, name, role, cpf } = await requireRole(req, STAFF);
+    return { login, name, role, cpf: cpf ?? "" };
   },
 
   PUT: async (req) => {
@@ -17,8 +17,12 @@ export default handler({
     const login = readLogin(req.body);
     const name = readName(req.body);
     const newLogin = login !== user.login;
-    if (newLogin && !(await confirmPassword(user, req.body.current))) {
-      throw new RequestError(400, "Para trocar o login, informe a senha atual correta");
+    // Sem o campo, o CPF continua como estava
+    const cpf = req.body.cpf === undefined ? user.cpf : digits(req.body.cpf) || null;
+    if (cpf && cpf.length !== 11) throw new RequestError(400, "O CPF precisa ter 11 números");
+    const newCpf = cpf !== user.cpf;
+    if ((newLogin || newCpf) && !(await confirmPassword(user, req.body.current))) {
+      throw new RequestError(400, "Para trocar o login ou o CPF, informe a senha atual correta");
     }
     if (newLogin && passwordError(req.body.current, login)) throw new RequestError(400, "O login não pode ser igual à senha");
 
@@ -36,14 +40,11 @@ export default handler({
           });
         }
       }
-      if (!newLogin) return tx.users.update({ where: { login }, data: { name } });
+      if (newCpf && cpf && cpf !== login) await checkAvailable(tx, cpf, user.login);
+      if (!newLogin) return tx.users.update({ where: { login }, data: { name, cpf } });
 
-      if (await tx.users.findUnique({ where: { login } })) throw new ConflictError("Já existe alguém com este login");
-      // Com o CPF de um cliente, a pessoa tiraria o acesso dele
-      if (/^\d{11}$/.test(login) && (await tx.clients.findFirst({ where: { cpf: clientCpf(login) } }))) {
-        throw new ConflictError("Este CPF é de um cliente. Use um nome de usuário.");
-      }
-      await tx.users.create({ data: { ...user, login, name } });
+      await checkAvailable(tx, login, user.login);
+      await tx.users.create({ data: { ...user, login, name, cpf } });
       await tx.users.delete({ where: { login: user.login } });
       return tx.sessions.updateMany({ where: { login: user.login }, data: { login } });
     });

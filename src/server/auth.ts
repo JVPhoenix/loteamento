@@ -1,11 +1,11 @@
 import { UserRoles } from "@/types";
 import { digits, normalizeLogin } from "@/utils/login";
 import { maskCpf } from "@/utils/sale";
-import type { Users } from "@prisma/client";
+import type { Prisma, Users } from "@prisma/client";
 import { createHash, randomBytes } from "node:crypto";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "./db";
-import { RequestError } from "./errors";
+import { ConflictError, RequestError } from "./errors";
 import { checkPassword, hashPassword } from "./password";
 
 export const STAFF = [UserRoles.Admins, UserRoles.Employee, UserRoles.Sales];
@@ -77,6 +77,20 @@ export function readName(body: any) {
   return name;
 }
 
+// Um login ou CPF não pode levar a duas contas, nem tirar o acesso de um cliente
+export async function checkAvailable(tx: Prisma.TransactionClient, value: string, ownLogin?: string) {
+  const taken = await tx.users.findFirst({
+    where: { OR: [{ login: value }, { cpf: value }], NOT: { login: ownLogin ?? "" } },
+  });
+  const isCpf = /^\d{11}$/.test(value);
+  if (taken && taken.role !== UserRoles.Users) {
+    throw new ConflictError(`Já existe alguém na equipe com este ${isCpf ? "CPF" : "login"}`);
+  }
+  if (taken || (isCpf && (await tx.clients.findFirst({ where: { cpf: clientCpf(value) } })))) {
+    throw new ConflictError("Este CPF é de um cliente. Use um nome de usuário.");
+  }
+}
+
 // ENTRADA
 
 // O cliente pode ter o CPF salvo com ou sem pontuação
@@ -125,15 +139,20 @@ export async function signIn(req: NextApiRequest, res: NextApiResponse, typedLog
   const login = normalizeLogin(typedLogin);
   const address = req.headers["x-nf-client-connection-ip"] ?? req.socket.remoteAddress;
   await countAttempt(`endereco:${address}`, MAX_BY_ADDRESS);
-  await countAttempt(`login:${login}`, MAX_BY_LOGIN);
 
-  const saved = await db.users.findUnique({ where: { login } });
+  const saved =
+    (await db.users.findUnique({ where: { login } })) ??
+    (/^\d{11}$/.test(login) ? await db.users.findFirst({ where: { cpf: login, role: { in: STAFF } } }) : null);
+  // Pelo usuário ou pelo CPF, as tentativas são da mesma conta
+  const account = `login:${saved?.login ?? login}`;
+  await countAttempt(account, MAX_BY_LOGIN);
+
   const correct = await checkPassword(password, saved?.password ?? (await unknownPassword));
   const user = saved ? (correct ? saved : null) : await firstAccess(login, password);
   if (!user) throw new RequestError(401, "Login ou senha incorretos");
 
-  await db.loginAttempts.deleteMany({ where: { id: `login:${login}` } });
-  await startSession(res, login);
+  await db.loginAttempts.deleteMany({ where: { id: account } });
+  await startSession(res, user.login);
   return user;
 }
 

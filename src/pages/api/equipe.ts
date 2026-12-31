@@ -1,4 +1,4 @@
-import { readLogin, readName, requireRole, STAFF } from "@/server/auth";
+import { checkAvailable, readLogin, readName, requireRole, STAFF } from "@/server/auth";
 import { db } from "@/server/db";
 import { ConflictError, RequestError } from "@/server/errors";
 import { handler } from "@/server/handler";
@@ -32,7 +32,7 @@ export default handler({
     const name = readName(req.body);
     const { role } = req.body;
     if (!STAFF.includes(role)) throw new RequestError(400, "Escolha o cargo");
-    if (await db.users.findUnique({ where: { login } })) throw new ConflictError("Já existe alguém com este login");
+    await checkAvailable(db, login);
     await db.users.create({ data: { login, name, role, password: await readPassword(req.body.password, login) } });
   },
 

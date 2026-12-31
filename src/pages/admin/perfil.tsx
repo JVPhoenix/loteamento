@@ -4,7 +4,8 @@ import { Busy, Loading } from "@/components/Loading";
 import { useLotesData } from "@/context/LotesDataContext";
 import { useSession } from "@/context/SessionContext";
 import { UserRoles } from "@/types";
-import { normalizeLogin } from "@/utils/login";
+import { digits, normalizeLogin } from "@/utils/login";
+import { maskCpf } from "@/utils/sale";
 import { send } from "@/utils/request";
 import { FormEvent, useEffect, useState } from "react";
 
@@ -12,24 +13,27 @@ interface Profile {
   login: string;
   name: string;
   role: UserRoles;
+  cpf: string;
 }
 
 function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => Promise<void> }) {
   const [name, setName] = useState(profile.name);
   const [login, setLogin] = useState(profile.login);
+  const [cpf, setCpf] = useState(maskCpf(profile.cpf));
   const [current, setCurrent] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const newLogin = normalizeLogin(login) !== profile.login;
+  const needsPassword = normalizeLogin(login) !== profile.login || digits(cpf) !== profile.cpf;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setSaved(false);
     if (!name.trim()) return setError("Informe o nome");
-    if (newLogin && !current) return setError("Para trocar o login, informe a senha atual");
+    if (digits(cpf) && digits(cpf).length !== 11) return setError("O CPF precisa ter 11 números");
+    if (needsPassword && !current) return setError("Para trocar o login ou o CPF, informe a senha atual");
     setBusy(true);
-    const failure = await send("/api/perfil", "PUT", { name, login, current });
+    const failure = await send("/api/perfil", "PUT", { name, login, cpf, current });
     if (!failure) await onSaved();
     setBusy(false);
     setError(failure);
@@ -52,8 +56,17 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => Pr
             onChange={(e) => setLogin(e.target.value)}
           />
         </Field>
-        {newLogin && (
-          <Field label="Senha atual, para trocar o login">
+        <Field label="CPF, se quiser entrar com ele também">
+          <input
+            className={inputStyle}
+            autoComplete="off"
+            inputMode="numeric"
+            value={cpf}
+            onChange={(e) => setCpf(maskCpf(e.target.value))}
+          />
+        </Field>
+        {needsPassword && (
+          <Field label="Senha atual, para trocar o login ou o CPF">
             <input
               type="password"
               className={inputStyle}
