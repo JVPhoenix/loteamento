@@ -18,7 +18,7 @@ const MAX_BY_ADDRESS = 30;
 
 // SESSÃO
 
-const COOKIE = "sessao";
+export const COOKIE = "sessao";
 const sessionId = (token: string) => createHash("sha256").update(token).digest("hex");
 
 function setCookie(res: NextApiResponse, token: string, seconds: number) {

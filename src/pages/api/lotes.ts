@@ -1,4 +1,4 @@
-import { firstName, getUser, MANAGERS, requireRole, STAFF } from "@/server/auth";
+import { COOKIE, firstName, getUser, MANAGERS, requireRole, STAFF } from "@/server/auth";
 import { db } from "@/server/db";
 import { ConflictError, RequestError } from "@/server/errors";
 import { handler } from "@/server/handler";
@@ -18,9 +18,12 @@ const text = (value: unknown) => (typeof value === "string" ? value.trim().slice
 
 export default handler({
   // O público vê os lotes, mas não quem reservou
-  GET: async (req) => {
+  GET: async (req, res) => {
     const [user, lotes] = await Promise.all([getUser(req), db.lotes.findMany()]);
     const isStaff = !!user && !user.mustChange && (STAFF as string[]).includes(user.role);
+    // A Netlify guarda por um minuto a lista de quem não entrou. Quem tem sessão recebe sempre a atual.
+    res.setHeader("Netlify-Vary", `cookie=${COOKIE}`);
+    if (!req.cookies[COOKIE]) res.setHeader("Netlify-CDN-Cache-Control", "public, durable, max-age=60");
     return isStaff ? lotes : lotes.map(publicFields);
   },
 
