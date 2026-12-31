@@ -1,24 +1,30 @@
-import { LotesDataContextProvider } from "@/context/LotesDataContext";
+import AdminLayout from "@/components/layout/AdminLayout";
+import PublicLayout from "@/components/layout/PublicLayout";
 import { ClientsDataContextProvider } from "@/context/ClientsDataContext";
+import { LotesDataContextProvider } from "@/context/LotesDataContext";
 import { PhotosDataContextProvider } from "@/context/PhotosDataContext";
 import "@/styles/globals.css";
-import type { AppProps } from "next/app";
-import { twMerge } from "tailwind-merge";
-import { Inter } from "next/font/google";
 import { UserProvider } from "@auth0/nextjs-auth0/client";
+import type { AppProps } from "next/app";
+import { Inter } from "next/font/google";
+
 const inter = Inter({ subsets: ["latin"] });
 
-export default function App({ Component, pageProps }: AppProps) {
+export default function App({ Component, pageProps, router }: AppProps) {
+  const Layout = router.pathname.startsWith("/admin") ? AdminLayout : PublicLayout;
+
   return (
-    <div className={twMerge(inter.className)}>
+    <div className={inter.className}>
       <UserProvider>
-        <ClientsDataContextProvider>
-          <LotesDataContextProvider>
+        <LotesDataContextProvider>
+          <ClientsDataContextProvider>
             <PhotosDataContextProvider>
-              <Component {...pageProps} />
+              <Layout>
+                <Component {...pageProps} />
+              </Layout>
             </PhotosDataContextProvider>
-          </LotesDataContextProvider>
-        </ClientsDataContextProvider>
+          </ClientsDataContextProvider>
+        </LotesDataContextProvider>
       </UserProvider>
     </div>
   );

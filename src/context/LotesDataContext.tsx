@@ -1,83 +1,49 @@
-import { LotesDataInterface, Methods, StatusResponses } from "@/types";
-import React, { createContext, useContext, useState, useEffect, Dispatch } from "react";
+import { LotesDataInterface } from "@/types";
+import { send } from "@/utils/request";
+import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useState } from "react";
 
-// INTERFACE FOR SUBMITS
-interface LotesInfosSUBMIT {
-  id: string;
-  value?: number;
-  label?: string;
-  price?: number;
-  size?: string;
-  phase?: number;
-  situation?: string;
-  reservedBy?: string | null;
-  reservedFor?: string;
-  reservedForContact?: string | null;
-  reservedDate?: Date;
+type LoteChange = { id: string } & Partial<
+  Record<"situation" | "reservedBy" | "reservedFor" | "reservedForContact" | "reservedDate", string | null>
+>;
+
+interface LotesDataContextType {
+  lotesData: LotesDataInterface[] | null;
+  reloadLotes: () => Promise<void>;
+  saveLote: (change: LoteChange) => Promise<string>;
 }
 
-// contexto criado
-type LotesDataContextType = {
-  lotesData: LotesDataInterface[] | null;
-  handleSubmit: (infos: LotesInfosSUBMIT, methodSelection: Methods) => void;
-  lotesResponseData: number;
-  reloadLotes: () => void;
-  setLotesResponseData: Dispatch<React.SetStateAction<number>>;
-};
-
-export const LotesDataContext = createContext<LotesDataContextType>({
+const LotesDataContext = createContext<LotesDataContextType>({
   lotesData: null,
-  handleSubmit: () => undefined,
-  lotesResponseData: 0,
-  reloadLotes: () => undefined,
-  setLotesResponseData: () => null,
+  reloadLotes: async () => undefined,
+  saveLote: async () => "",
 });
 
-// usar o contexto criado
-export const useLotesData = () => {
-  return useContext(LotesDataContext);
-};
+export const useLotesData = () => useContext(LotesDataContext);
 
-// react func do context
-export function LotesDataContextProvider(loteInfos: React.PropsWithChildren) {
+export function LotesDataContextProvider({ children }: PropsWithChildren) {
   const [lotesData, setLotesData] = useState<LotesDataInterface[] | null>(null);
-  const [lotesResponseData, setLotesResponseData] = useState<number>(0);
 
-  const [reloads, setReloads] = useState<number>(0);
-  const reloadLotes = () => setReloads((count) => count + 1);
+  const reloadLotes = useCallback(async () => {
+    try {
+      const response = await fetch("/api/lotes");
+      if (!response.ok) throw new Error(`Erro ${response.status} ao carregar lotes`);
+      setLotesData(await response.json());
+    } catch (error) {
+      console.error(error);
+    }
+  }, []);
 
   useEffect(() => {
-    fetch("/api/lotes")
-      .then((res) => {
-        if (!res.ok) throw new Error(`Erro ${res.status} ao carregar lotes`);
-        return res.json();
-      })
-      .then((data: LotesDataInterface[]) => {
-        setLotesData(data);
-      })
-      .catch((error) => console.error(error));
-  }, [lotesResponseData, reloads]);
+    reloadLotes();
+  }, [reloadLotes]);
 
-  const handleSubmit = (loteInfos: LotesInfosSUBMIT, methodSelection: Methods) => {
-    // Zera antes de enviar, para que duas respostas iguais seguidas sejam percebidas pelas telas
-    setLotesResponseData(StatusResponses.Loading);
-    fetch("/api/lotes", {
-      method: methodSelection,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(loteInfos),
-    })
-      .then((response) => {
-        setLotesResponseData(response.ok ? StatusResponses.Success : StatusResponses.Failure);
-      })
-      .catch((error) => {
-        console.log(error);
-        setLotesResponseData(StatusResponses.Failure);
-      });
+  const saveLote = async (change: LoteChange) => {
+    const error = await send("/api/lotes", "PUT", change);
+    await reloadLotes();
+    return error;
   };
 
   return (
-    <LotesDataContext.Provider value={{ lotesData, handleSubmit, lotesResponseData, setLotesResponseData, reloadLotes }}>
-      {loteInfos.children}
-    </LotesDataContext.Provider>
+    <LotesDataContext.Provider value={{ lotesData, reloadLotes, saveLote }}>{children}</LotesDataContext.Provider>
   );
 }

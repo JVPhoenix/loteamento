@@ -1,0 +1,170 @@
+import LoteSelect from "@/components/lotes/LoteSelect";
+import LotesMap from "@/components/lotes/LotesMap";
+import { Card, Field, linkButton, money, PhaseTabs, primaryButton, Row } from "@/components/ui";
+import { useLotesData } from "@/context/LotesDataContext";
+import { LotesDataInterface, LotesStatus, PageSelector } from "@/types";
+import { contacts } from "@/utils/contacts";
+import Head from "next/head";
+import Image from "next/image";
+import Link from "next/link";
+import { useState } from "react";
+
+const structure = [
+  "Rede elétrica completa",
+  "Iluminação pública",
+  "Água encanada",
+  "Ruas com piçarra e meio-fio",
+  "Localização privilegiada",
+  "Tudo pronto para você construir",
+];
+
+const isFree = (lote: LotesDataInterface) => lote.situation === LotesStatus.Free;
+
+function LotesSection() {
+  const { lotesData } = useLotesData();
+  const [phase, setPhase] = useState<1 | 2>(2);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const lotes = (lotesData ?? []).filter((lote) => lote.phase === phase).sort((a, b) => a.value - b.value);
+  const free = lotes.filter(isFree);
+  const selected = free.filter(({ id }) => selectedIds.includes(id));
+  const price = selected.reduce((total, lote) => total + lote.price, 0);
+  const plans = phase === 1 ? [12, 24, 36, 48] : [12, 24, 36, 48, 60];
+  const toggle = ({ id }: LotesDataInterface) =>
+    setSelectedIds((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
+
+  return (
+    <section id="lotes" className="mx-auto w-full max-w-7xl scroll-mt-4 px-4 py-10 md:px-6">
+      <h2 className="text-3xl font-bold text-yellow1">Escolha o seu lote</h2>
+      <p className="mb-4 mt-1">Toque em um lote verde para ver o preço e as parcelas.</p>
+      <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+        <Card>
+          <PhaseTabs
+            phase={phase}
+            onChange={(value) => {
+              setPhase(value);
+              setSelectedIds([]);
+            }}
+          />
+          <LotesMap phase={phase} lotes={lotes} selectedIds={selectedIds} onSelect={toggle} canSelect={isFree} />
+        </Card>
+
+        <div aria-live="polite" className="lg:sticky lg:top-4">
+          <Card title={selected.length ? selected.map((lote) => lote.label).join(", ") : "Nenhum lote escolhido"}>
+            {lotesData && !selected.length && (
+              <p>
+                A {phase}ª etapa tem <b>{free.length} lotes livres</b>
+                {free.length > 0 && (
+                  <>
+                    , a partir de <b>{money(Math.min(...free.map((lote) => lote.price)))}</b> à vista
+                  </>
+                )}
+                .
+              </p>
+            )}
+            {!lotesData && <p>Carregando lotes...</p>}
+            <Field label="Ou escolha na lista">
+              <LoteSelect lotes={free.filter(({ id }) => !selectedIds.includes(id))} onSelect={toggle} />
+            </Field>
+            {selected.length > 0 && (
+              <>
+                <dl>
+                  <Row label="Tamanho">{selected.map((lote) => lote.size).join(", ")}</Row>
+                  <Row label="À vista">{money(price)}</Row>
+                  <Row label="Entrada (10%)">{money(price / 10)}</Row>
+                  {plans.map((plan) => (
+                    <Row key={plan} label={`Mais ${plan} parcelas de`}>
+                      {money(price / plan)}
+                    </Row>
+                  ))}
+                </dl>
+                <p className="text-sm text-gray-300">
+                  As parcelas têm reajuste de 5% ao ano, a partir do segundo ano.
+                </p>
+                <a className={primaryButton} href={contacts.whatsapp} target="_blank" rel="noreferrer">
+                  Tenho interesse
+                </a>
+                <button type="button" className={linkButton} onClick={() => setSelectedIds([])}>
+                  Limpar escolha
+                </button>
+              </>
+            )}
+          </Card>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
+  return (
+    <>
+      <Head>
+        <title>Loteamento R. Martins | Lotes em Cocal, Piauí</title>
+        <meta
+          name="description"
+          content="Lotes prontos para construir em Cocal, Piauí, com entrada de 10% e parcelas em até 60 vezes. Veja no mapa os lotes livres e os preços."
+        />
+      </Head>
+
+      <section className="relative isolate flex min-h-[70vh] items-end text-white">
+        <Image src="/capa.webp" alt="" fill priority sizes="100vw" className="-z-20 object-cover" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/50 to-black/10" />
+        <div className="mx-auto w-full max-w-7xl px-4 py-10 md:px-6 md:py-16">
+          <h1 className="max-w-2xl text-4xl font-bold leading-tight md:text-6xl">
+            Seu lote em Cocal, pronto para construir
+          </h1>
+          <p className="mt-4 max-w-xl text-lg md:text-xl">
+            Às margens da PI-309, em frente ao Parque Aquático Vale Encantado. Entrada de 10% e parcelas em até 60 vezes.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a href="#lotes" className="rounded-lg bg-yellow1 px-6 py-3 font-bold text-black1 hover:brightness-95">
+              Ver lotes e preços
+            </a>
+            <a
+              href={contacts.whatsapp}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-lg border-2 border-white px-6 py-3 font-bold hover:bg-white hover:text-black1"
+            >
+              Falar no WhatsApp
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <LotesSection />
+
+      <section className="bg-surface">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-10 md:grid-cols-2 md:px-6">
+          <div>
+            <h2 className="mb-4 text-3xl font-bold text-yellow1">O que já está pronto</h2>
+            <ul className="flex flex-col gap-3 text-lg">
+              {structure.map((item) => (
+                <li key={item} className="border-l-4 border-yellow1 pl-3">
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <Link className={`${linkButton} mt-6 inline-block`} href={PageSelector.Photos}>
+              Ver fotos do loteamento
+            </Link>
+          </div>
+          <div>
+            <h2 className="mb-4 text-3xl font-bold text-yellow1">Como pagar</h2>
+            <h3 className="text-lg font-bold">À vista</h3>
+            <p className="mb-4">Pagamento do valor integral do lote.</p>
+            <h3 className="text-lg font-bold">A prazo</h3>
+            <p className="mb-4">
+              Entrada de 10% em dinheiro, Pix ou cartão (com acréscimo) e o restante em até 60 parcelas.
+            </p>
+            <h3 className="text-lg font-bold">Carnê</h3>
+            <p>
+              As parcelas são pagas em dinheiro no nosso escritório ou por Pix, com o envio do comprovante.
+            </p>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

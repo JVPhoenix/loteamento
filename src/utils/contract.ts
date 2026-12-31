@@ -64,7 +64,7 @@ export function installmentDueDate(
 export const paidInstallments = (paymentList: string[]) => paymentList.filter(Boolean).length;
 
 // Um adicional pode continuar depois do fim do plano. Essas parcelas têm só o valor dele.
-const lastInstallment = ({ plan, rules }: Pick<ContractData, "plan" | "rules">) =>
+export const lastInstallment = ({ plan, rules }: Pick<ContractData, "plan" | "rules">) =>
   Math.max(plan, ...(rules?.surcharges ?? []).map(({ to }) => to ?? 0));
 
 // À vista (plano 0) ou com todas as parcelas pagas, e sem saldo avulso a pagar
@@ -83,7 +83,7 @@ export const installmentValue = (financed: number, plan: number, installment: nu
   plan > 0 ? (financed / plan) * (noReadjust ? 1 : YEARLY_READJUST ** contractYear(installment)) : 0;
 
 // Parcela N com os adicionais. "priceAs" é a parcela que define o reajuste já aplicado.
-function amountDue(contract: ContractData, installment: number, priceAs = installment): number {
+export function amountDue(contract: ContractData, installment: number, priceAs = installment): number {
   const { plan, rules } = contract;
   const extra = (rules?.surcharges ?? [])
     .filter(({ from, to }) => installment >= from && installment <= (to ?? plan))
@@ -109,6 +109,13 @@ export function overdueInstallments(contract: ContractData, today = new Date()):
     overdue++;
   }
   return overdue;
+}
+
+// Próxima parcela que ainda não venceu, ou null se não houver
+export function nextInstallment(contract: ContractData, today = new Date()) {
+  const number = paidInstallments(contract.paymentList) + overdueInstallments(contract, today) + 1;
+  if (contract.plan === 0 || number > lastInstallment(contract)) return null;
+  return { number, dueDate: installmentDueDate(contract, number), amount: amountDue(contract, number) };
 }
 
 export function overdueAmount(contract: ContractData, today = new Date()): number {

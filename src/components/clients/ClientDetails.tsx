@@ -1,0 +1,197 @@
+import { useClientsData } from "@/context/ClientsDataContext";
+import { useSession } from "@/hooks/useSession";
+import { ClientsDataInterface } from "@/types";
+import { paymentListToSave, sortPayments } from "@/utils/client";
+import { cleanRules, ContractRules, isValidRules } from "@/utils/contract";
+import { useState } from "react";
+import { Field, inputStyle, linkButton, Modal, primaryButton, secondaryButton } from "../ui";
+import ContractRulesForm from "./ContractRulesForm";
+import ContractView from "./ContractView";
+
+type Action =
+  | { type: "pay" | "obs" | "rules" | "close" | "reopen" }
+  | { type: "editPayment" | "removePayment"; index: number };
+
+const toIso = (date: string) => date.split("-").reverse().join("-");
+
+// Contrato com as ações do painel
+export default function ClientDetails({ client }: { client: ClientsDataInterface }) {
+  const { saveClient } = useClientsData();
+  const { isManager, isAdmin } = useSession();
+  const payments = sortPayments(client.paymentList);
+
+  const [action, setAction] = useState<Action | null>(null);
+  const [date, setDate] = useState("");
+  const [obs, setObs] = useState("");
+  const [rules, setRules] = useState<ContractRules>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const open = (next: Action) => {
+    setError("");
+    setObs(client.obs ?? "");
+    setRules(client.rules ?? {});
+    setDate(next.type === "editPayment" ? toIso(payments[next.index]) : "");
+    setAction(next);
+  };
+
+  const save = async (change: Parameters<typeof saveClient>[0]) => {
+    setBusy(true);
+    const failure = await saveClient(change);
+    setBusy(false);
+    setError(failure);
+    if (!failure) setAction(null);
+  };
+
+  const modal = (title: string, confirmLabel: string, onConfirm: () => void, content: React.ReactNode, danger = false) => (
+    <Modal
+      title={title}
+      confirmLabel={confirmLabel}
+      onConfirm={onConfirm}
+      onClose={() => setAction(null)}
+      busy={busy}
+      error={error}
+      danger={danger}
+    >
+      {content}
+    </Modal>
+  );
+
+  const dateField = (
+    <Field label="Data do pagamento">
+      <input type="date" className={inputStyle} value={date} onChange={(e) => setDate(e.target.value)} />
+    </Field>
+  );
+  const savePayments = (list: string[]) => save({ id: client.id, paymentList: paymentListToSave(list) });
+  const withDate = (change: () => void) => (date ? change() : setError("Informe a data do pagamento"));
+
+  return (
+    <>
+      <ContractView
+        client={client}
+        actions={
+          isManager &&
+          (client.status ? (
+            <div className="flex flex-wrap gap-3">
+              {client.plan > 0 && (
+                <button type="button" className={primaryButton} onClick={() => open({ type: "pay" })}>
+                  Registrar pagamento
+                </button>
+              )}
+              <button type="button" className={secondaryButton} onClick={() => open({ type: "close" })}>
+                Encerrar contrato
+              </button>
+            </div>
+          ) : (
+            isAdmin && (
+              <button type="button" className={`${secondaryButton} self-start`} onClick={() => open({ type: "reopen" })}>
+                Reativar contrato
+              </button>
+            )
+          ))
+        }
+        obsAction={
+          isManager && (
+            <button type="button" className={`${linkButton} self-start`} onClick={() => open({ type: "obs" })}>
+              {client.obs ? "Editar observação" : "Adicionar observação"}
+            </button>
+          )
+        }
+        rulesAction={
+          isManager && (
+            <button type="button" className={`${linkButton} self-start`} onClick={() => open({ type: "rules" })}>
+              Editar regras
+            </button>
+          )
+        }
+        paymentAction={(index) =>
+          isManager && (
+            <span className="flex gap-3 text-sm">
+              <button
+                type="button"
+                className={linkButton}
+                aria-label={`Editar a data da ${index + 1}ª parcela`}
+                onClick={() => open({ type: "editPayment", index })}
+              >
+                Editar
+              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className={linkButton}
+                  aria-label={`Apagar o pagamento da ${index + 1}ª parcela`}
+                  onClick={() => open({ type: "removePayment", index })}
+                >
+                  Apagar
+                </button>
+              )}
+            </span>
+          )
+        }
+      />
+
+      {action?.type === "pay" &&
+        modal(
+          `Pagamento da ${payments.length + 1}ª parcela`,
+          "Registrar",
+          () => withDate(() => savePayments([...payments, toIso(date)])),
+          dateField,
+        )}
+      {action?.type === "editPayment" &&
+        modal(
+          `Data da ${action.index + 1}ª parcela`,
+          "Salvar",
+          () => withDate(() => savePayments(payments.map((old, i) => (i === action.index ? toIso(date) : old)))),
+          dateField,
+        )}
+      {action?.type === "removePayment" &&
+        modal(
+          "Apagar este pagamento?",
+          "Apagar",
+          () => savePayments(payments.filter((_, i) => i !== action.index)),
+          <p>
+            O pagamento de {payments[action.index]?.replaceAll("-", "/")} sai da lista, e a parcela volta a ficar em
+            aberto.
+          </p>,
+          true,
+        )}
+      {action?.type === "obs" &&
+        modal(
+          "Observação",
+          "Salvar",
+          () => save({ id: client.id, obs: obs.trim() || null }),
+          <Field label="Texto (vazio apaga a observação)">
+            <textarea className={inputStyle} rows={5} value={obs} onChange={(e) => setObs(e.target.value)} />
+          </Field>,
+        )}
+      {action?.type === "rules" &&
+        modal(
+          "Regras do contrato",
+          "Salvar",
+          () =>
+            isValidRules(rules)
+              ? save({ id: client.id, rules: cleanRules(rules) })
+              : setError("Há um campo incompleto ou inválido"),
+          <ContractRulesForm rules={rules} onChange={setRules} />,
+        )}
+      {action?.type === "close" &&
+        modal(
+          "Encerrar este contrato?",
+          "Encerrar contrato",
+          () => save({ id: client.id, status: false }),
+          <p>
+            {client.name} passa a desistente, e o lote volta a ficar livre no mapa. Se o lote for dividido com outro
+            contrato ativo, ele continua vendido.
+          </p>,
+          true,
+        )}
+      {action?.type === "reopen" &&
+        modal(
+          "Reativar este contrato?",
+          "Reativar",
+          () => save({ id: client.id, status: true }),
+          <p>O lote volta a ficar vendido. Se ele já estiver com outra pessoa, a reativação é recusada.</p>,
+        )}
+    </>
+  );
+}
