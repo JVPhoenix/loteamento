@@ -39,14 +39,19 @@ export function monthTitle(month: string): string {
 
 // Todos os meses, do primeiro ao último com algum valor, inclusive os vazios.
 // Pagamentos antigos não têm o valor guardado: vale o da parcela no contrato.
-export function monthlyTotals(clients: ClientsDataInterface[], today = new Date()): PeriodTotals[] {
+// "alsoMonths" são meses que entram na lista mesmo sem recebimento, como os que só tiveram custos.
+export function monthlyTotals(
+  clients: ClientsDataInterface[],
+  today = new Date(),
+  alsoMonths: string[] = [],
+): PeriodTotals[] {
   const months = new Map<string, Totals>();
   const add = (month: string, field: keyof Totals, amount: number) => {
     const totals = months.get(month) ?? { installments: 0, entrances: 0, paid: 0, open: 0, upcoming: 0 };
     totals[field] += amount;
     months.set(month, totals);
   };
-  add(monthOf(today), "installments", 0);
+  for (const month of [monthOf(today), ...alsoMonths]) add(month, "installments", 0);
 
   for (const client of clients) {
     const { plan, price, entrance, startDate, receipts, rules } = client;

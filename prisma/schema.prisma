@@ -112,3 +112,13 @@ model ContractTemplates {
   phase   Int  @id @map("_id")
   content Json // ContractTemplate, em utils/contractDocument.ts
 }
+
+// Gastos do loteamento, para calcular o lucro de cada mês
+model Expenses {
+  id           String @id @default(auto()) @map("_id") @db.ObjectId
+  date         String // dd-mm-aaaa
+  category     String
+  description  String
+  amount       Float
+  registeredBy String
+}

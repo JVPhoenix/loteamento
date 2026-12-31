@@ -96,6 +96,7 @@ test("lista todos os meses, soma por ano e funciona sem clientes", () => {
   near(sumOf(yearlyTotals(totals), "open", "upcoming"), sumOf(totals, "open", "upcoming"));
   near(sumOf(totals, "open", "upcoming"), 12000);
   assert.deepEqual(monthlyTotals([], today).map(({ period }) => period), ["2026-06"]);
+  assert.equal(monthlyTotals([], today, ["2026-01"]).length, 6);
   assert.equal(addMonths("2026-01", -1), "2025-12");
   assert.equal(monthTitle("2026-03"), "Março de 2026");
 });

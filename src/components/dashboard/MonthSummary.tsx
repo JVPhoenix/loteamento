@@ -17,17 +17,21 @@ interface MonthSummaryProps {
   thisMonth: string;
   month: string;
   setMonth: (month: string) => void;
+  costs?: (period: string) => number; // sem ela, mostra só o que entrou
 }
 
 // Os números de um mês só
-export function MonthSummary({ months, thisMonth, month, setMonth }: MonthSummaryProps) {
+export function MonthSummary({ months, thisMonth, month, setMonth, costs }: MonthSummaryProps) {
   const index = Math.max(
     0,
     months.findIndex(({ period }) => period === month),
   );
   const current = months[index];
   const before = months[index - 1];
-  const total = sumOf([current], "installments", "entrances");
+  const income = (item: PeriodTotals) => sumOf([item], "installments", "entrances");
+  const result = (item: PeriodTotals) => income(item) - (costs?.(item.period) ?? 0);
+  const total = result(current);
+  const cost = costs?.(current.period) ?? 0;
   const isThisMonth = current.period === thisMonth;
 
   return (
@@ -65,22 +69,24 @@ export function MonthSummary({ months, thisMonth, month, setMonth }: MonthSummar
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-3">
         <div aria-live="polite">
           <p className="text-gray-300">
-            {isThisMonth ? "Entrou até hoje em" : "Entrou em"} {monthTitle(current.period).toLowerCase()}
+            {costs ? "Lucro" : "Entrou"} {isThisMonth && "até hoje "}em {monthTitle(current.period).toLowerCase()}
           </p>
           <p key={current.period} className="animate-appear text-4xl font-bold">
             {money(total)}
           </p>
           {before && (
             <p className="mt-1 text-sm text-gray-300">
-              {comparison(total, sumOf([before], "installments", "entrances"), before.period)}
+              {comparison(total, result(before), before.period)}
             </p>
           )}
+          {costs && !cost && <p className="mt-1 text-sm text-gray-300">Nenhum custo lançado neste mês.</p>}
         </div>
         <div>
-          <h3 className="font-bold">O que entrou</h3>
+          <h3 className="font-bold">{costs ? "Entrou e saiu" : "O que entrou"}</h3>
           <dl>
             <Row label="Parcelas">{money(current.installments)}</Row>
             <Row label="Entradas e à vista">{money(current.entrances)}</Row>
+            {costs && <Row label="Custos">{money(-cost)}</Row>}
           </dl>
         </div>
         <div>

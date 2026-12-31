@@ -2,6 +2,7 @@ import AdminLayout from "@/components/layout/AdminLayout";
 import RouteProgress from "@/components/layout/RouteProgress";
 import PublicLayout from "@/components/layout/PublicLayout";
 import { ClientsDataContextProvider } from "@/context/ClientsDataContext";
+import { ExpensesDataContextProvider } from "@/context/ExpensesDataContext";
 import { LotesDataContextProvider } from "@/context/LotesDataContext";
 import { PhotosDataContextProvider } from "@/context/PhotosDataContext";
 import { SessionProvider } from "@/context/SessionContext";
@@ -19,12 +20,14 @@ export default function App({ Component, pageProps, router }: AppProps) {
       <SessionProvider>
         <LotesDataContextProvider>
           <ClientsDataContextProvider>
-            <PhotosDataContextProvider>
-              <RouteProgress />
-              <Layout>
-                <Component {...pageProps} />
-              </Layout>
-            </PhotosDataContextProvider>
+            <ExpensesDataContextProvider>
+              <PhotosDataContextProvider>
+                <RouteProgress />
+                <Layout>
+                  <Component {...pageProps} />
+                </Layout>
+              </PhotosDataContextProvider>
+            </ExpensesDataContextProvider>
           </ClientsDataContextProvider>
         </LotesDataContextProvider>
       </SessionProvider>

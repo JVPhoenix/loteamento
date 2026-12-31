@@ -12,7 +12,8 @@ export interface Column {
   short?: string; // "J", para o celular
   sublabel?: string; // "2026"
   title: string; // "Janeiro de 2026"
-  values: number[]; // na ordem das séries
+  values: number[]; // na ordem das séries. Com uma série só, podem ser negativos
+  details?: { label: string; value: number }[]; // de onde vem o valor, escrito em cima e na tabela
 }
 
 const compact = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
@@ -52,7 +53,14 @@ export function ColumnChart({
   const column = columns[active];
   if (!column) return <p>Sem valores neste período.</p>;
 
-  const max = niceMax(Math.max(...columns.map(total)));
+  const highest = Math.max(...columns.map(total));
+  const lowest = Math.min(...columns.map(total));
+  // Cada lado do zero tem pelo menos um quinto do outro, para os números da escala não se encostarem
+  let up = niceMax(highest);
+  let down = lowest < 0 ? niceMax(-lowest) : 0;
+  if (down) [up, down] = [Math.max(up, down / 5), Math.max(down, up / 5)];
+  const height = up + down;
+  const ticks = [up, up / 2, 0, ...(down ? [-down] : [])];
   const single = series.length === 1;
 
   const choose = (index: number) => {
@@ -73,6 +81,15 @@ export function ColumnChart({
       <div>
         <p className="text-sm text-gray-300">{column.title}</p>
         <p className="text-2xl font-bold">{money(total(column))}</p>
+        {column.details && (
+          <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {column.details.map(({ label, value }) => (
+              <li key={label}>
+                <span className="text-gray-300">{label}</span> <b>{money(value)}</b>
+              </li>
+            ))}
+          </ul>
+        )}
         {!single && (
           <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm">
             {series.map(({ label, color }, i) => (
@@ -87,9 +104,13 @@ export function ColumnChart({
       </div>
 
       <div className="flex gap-2">
-        <div aria-hidden className="flex h-48 flex-col justify-between text-right text-xs tabular-nums text-gray-300">
-          {[max, max / 2, 0].map((tick) => (
-            <span key={tick} className="-my-2 whitespace-nowrap">
+        <div aria-hidden className="relative h-48 w-12 shrink-0 text-right text-xs tabular-nums text-gray-300">
+          {ticks.map((tick) => (
+            <span
+              key={tick}
+              className="absolute right-0 -translate-y-1/2 whitespace-nowrap"
+              style={{ top: `${((up - tick) / height) * 100}%` }}
+            >
               {compact.format(tick)}
             </span>
           ))}
@@ -105,9 +126,13 @@ export function ColumnChart({
           onKeyDown={onKeyDown}
           className="relative min-w-0 flex-1 rounded"
         >
-          <div aria-hidden className="absolute inset-x-0 top-0 flex h-48 flex-col justify-between">
-            {[0, 1, 2].map((line) => (
-              <span key={line} className="h-px bg-line" />
+          <div aria-hidden className="absolute inset-x-0 top-0 h-48">
+            {ticks.map((tick) => (
+              <span
+                key={tick}
+                className="absolute inset-x-0 h-px bg-line"
+                style={{ top: `${((up - tick) / height) * 100}%` }}
+              />
             ))}
           </div>
           <div aria-hidden className="relative flex" onPointerLeave={() => setHovered(null)}>
@@ -127,20 +152,28 @@ export function ColumnChart({
                 >
                   {/* As colunas crescem da esquerda para a direita */}
                   <div
-                    className="flex h-full origin-bottom animate-growUp flex-col-reverse items-center gap-0.5"
-                    style={{ animationDelay: `${i * 25}ms` }}
+                    className="flex origin-bottom animate-growUp flex-col-reverse items-center gap-0.5"
+                    style={{ height: `${(up / height) * 100}%`, animationDelay: `${i * 25}ms` }}
                   >
-                  {item.values.map(
-                    (value, s) =>
-                      value > 0 && (
-                        <span
-                          key={series[s].label}
-                          className={twMerge("w-3/5 max-w-6 last:rounded-t", series[s].color)}
-                          style={{ height: `${(value / max) * 100}%` }}
-                        />
-                      ),
-                  )}
+                    {item.values.map(
+                      (value, s) =>
+                        value > 0 && (
+                          <span
+                            key={series[s].label}
+                            className={twMerge("w-3/5 max-w-6 last:rounded-t", series[s].color)}
+                            style={{ height: `${(value / up) * 100}%` }}
+                          />
+                        ),
+                    )}
                   </div>
+                  {total(item) < 0 && (
+                    <div
+                      className="flex origin-top animate-growUp justify-center"
+                      style={{ height: `${(-total(item) / height) * 100}%`, animationDelay: `${i * 25}ms` }}
+                    >
+                      <span className="w-3/5 max-w-6 rounded-b bg-chartRed" />
+                    </div>
+                  )}
                 </div>
                 <span className={twMerge("mt-1 text-xs text-gray-300", i === active && "font-bold text-white")}>
                   {item.short ? (
@@ -171,6 +204,11 @@ export function ColumnChart({
                 <th scope="col" className="py-2 pr-3 text-left">
                   Período
                 </th>
+                {columns[0].details?.map(({ label }) => (
+                  <th key={label} scope="col" className="py-2 pl-3">
+                    {label}
+                  </th>
+                ))}
                 {series.map(({ label }) => (
                   <th key={label} scope="col" className="py-2 pl-3">
                     {label}
@@ -189,6 +227,11 @@ export function ColumnChart({
                   <th scope="row" className="py-2 pr-3 text-left font-normal">
                     {item.title}
                   </th>
+                  {item.details?.map(({ label, value }) => (
+                    <td key={label} className="whitespace-nowrap py-2 pl-3">
+                      {money(value)}
+                    </td>
+                  ))}
                   {item.values.map((value, i) => (
                     <td key={series[i].label} className="whitespace-nowrap py-2 pl-3">
                       {money(value)}

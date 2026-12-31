@@ -11,6 +11,7 @@ export enum PageSelector {
   AdminClients = "/admin/clientes",
   AdminLotes = "/admin/lotes",
   AdminSale = "/admin/nova-venda",
+  AdminExpenses = "/admin/custos",
   AdminSimulations = "/admin/simulacoes",
   AdminTeam = "/admin/equipe",
   AdminContract = "/admin/contrato",

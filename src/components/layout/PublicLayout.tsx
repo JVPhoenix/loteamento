@@ -6,7 +6,7 @@ import Link from "next/link";
 import { PropsWithChildren, useEffect, useRef } from "react";
 import { useRouter } from "next/router";
 import AccountMenu, { accountItem } from "./AccountMenu";
-import packageInfo from "../../../package.json";
+import { Credits } from "./Credits";
 
 const links = [
   { href: PageSelector.Lotes, label: "Lotes" },
@@ -133,15 +133,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
           </div>
         </div>
         <p className="border-t border-white/20 px-4 py-4 text-center text-sm">
-          © 2022-{new Date().getFullYear()} Loteamento R. Martins · Versão {packageInfo.version}, por{" "}
-          <a
-            className="underline underline-offset-4"
-            href="https://jvphoenixportfolio.netlify.app/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            João Vitor Oliveira
-          </a>
+          <Credits />
         </p>
       </footer>
     </div>

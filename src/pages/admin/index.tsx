@@ -3,7 +3,9 @@ import { MonthSummary } from "@/components/dashboard/MonthSummary";
 import { OverdueByAge } from "@/components/dashboard/OverdueByAge";
 import { Card, Field, inputStyle, linkButton, money, PageTitle, primaryButton } from "@/components/ui";
 import { useClientsData } from "@/context/ClientsDataContext";
+import { useExpensesData } from "@/context/ExpensesDataContext";
 import { useLotesData } from "@/context/LotesDataContext";
+import { useSession } from "@/context/SessionContext";
 import { ClientsDataInterface, LotesStatus, PageSelector } from "@/types";
 import { clientStatus } from "@/utils/client";
 import { debtBalance, nextInstallment, overdueAmount, overdueInstallments } from "@/utils/contract";
@@ -18,6 +20,7 @@ import {
   sumOf,
   yearlyTotals,
 } from "@/utils/dashboard";
+import { costsIn, expenseMonth } from "@/utils/expense";
 import Link from "next/link";
 import { ReactNode, useMemo, useState } from "react";
 
@@ -33,19 +36,25 @@ const byDueDate = [
   { label: "Pagas", color: "bg-chartBlue" },
   { label: "Em aberto", color: "bg-chartRed" },
 ];
+const profit = [{ label: "Lucro", color: "bg-chartBlue" }];
 const forecast = [{ label: "A receber", color: "bg-chartBlue" }];
 
 // Colunas de meses ("aaaa-mm") ou de anos ("aaaa")
-const toColumns = (list: PeriodTotals[], values: (item: PeriodTotals) => number[]): Column[] =>
+const toColumns = (
+  list: PeriodTotals[],
+  values: (item: PeriodTotals) => number[],
+  details?: (item: PeriodTotals) => Column["details"],
+): Column[] =>
   list.map((item, i) => {
     const { period } = item;
-    if (period.length === 4) return { label: period, title: period, values: values(item) };
+    const numbers = { values: values(item), details: details?.(item) };
+    if (period.length === 4) return { label: period, title: period, ...numbers };
     return {
       label: monthName(period, { month: "short" }).replace(".", ""),
       short: monthName(period, { month: "narrow" }),
       sublabel: i === 0 || period.endsWith("-01") ? period.slice(0, 4) : undefined,
       title: monthTitle(period),
-      values: values(item),
+      ...numbers,
     };
   });
 
@@ -74,7 +83,12 @@ export default function AdminHome() {
   const { lotesData, reloadLotes } = useLotesData();
   const [range, setRange] = useState(LAST_12);
   const [month, setMonth] = useState(() => addMonths(monthOf(new Date()), -1));
-  const months = useMemo(() => monthlyTotals(clientsData ?? []), [clientsData]);
+  const { expenses } = useExpensesData();
+  const { isManager } = useSession();
+  const months = useMemo(
+    () => monthlyTotals(clientsData ?? [], new Date(), expenses?.map(expenseMonth)),
+    [clientsData, expenses],
+  );
 
   if (!clientsData || !lotesData) {
     return (
@@ -133,6 +147,12 @@ export default function AdminHome() {
   const [previous, current] = [addMonths(thisMonth, -1), thisMonth].map((month) =>
     past.filter(({ period }) => period === month),
   );
+  // Sem nenhum custo lançado, o que entrou não é chamado de lucro
+  const costs = expenses?.length ? (period: string) => costsIn(expenses, period) : undefined;
+  const income = (item: PeriodTotals) => item.installments + item.entrances;
+  const shownIncome = sumOf(shown, "installments", "entrances");
+  const shownCosts = costs ? shown.reduce((total, { period }) => total + costs(period), 0) : 0;
+
   const nameOf = (month: string) => monthName(month, { month: "long" });
   const totalOverdue = overdue.reduce((total, { amount }) => total + amount, 0);
   const debt = withStatus
@@ -187,7 +207,7 @@ export default function AdminHome() {
         ))}
       </dl>
 
-      <MonthSummary months={past} thisMonth={thisMonth} month={month} setMonth={setMonth} />
+      <MonthSummary months={past} thisMonth={thisMonth} month={month} setMonth={setMonth} costs={costs} />
 
       <div className="mt-4 w-full sm:w-64">
         <Field label="Período dos gráficos">
@@ -206,11 +226,48 @@ export default function AdminHome() {
         <p className="text-sm text-gray-300">Clique em um mês do gráfico para fixar os valores dele.</p>
       )}
 
+      {costs && (
+        <Card title="Lucro">
+          <p className="text-sm text-gray-300">
+            No período, entrou {money(shownIncome)} e saiu {money(shownCosts)}. Lucro:{" "}
+            <b className="text-white">{money(shownIncome - shownCosts)}</b>.
+          </p>
+          <ColumnChart
+            key={range}
+            name="Lucro"
+            series={profit}
+            columns={toColumns(
+              shown,
+              (item) => [income(item) - costs(item.period)],
+              (item) => [
+                { label: "Entrou", value: income(item) },
+                { label: "Custos", value: costs(item.period) },
+              ],
+            )}
+            {...monthChoice}
+          />
+        </Card>
+      )}
+      {isManager && !costs && (
+        <Card title="Lucro">
+          <p>
+            {expenses
+              ? "Lance os custos do loteamento para ver aqui o lucro de cada mês."
+              : "Não foi possível carregar os custos. Atualize a página para tentar de novo."}
+          </p>
+          {expenses && (
+            <Link className={`${linkButton} self-start`} href={PageSelector.AdminExpenses}>
+              Lançar custos
+            </Link>
+          )}
+        </Card>
+      )}
+
       <div className="grid gap-4 xl:grid-cols-2">
         <Card title="Quanto entrou">
           <p className="text-sm text-gray-300">
-            No período: <b className="text-white">{money(sumOf(shown, "installments", "entrances"))}</b>. Média:{" "}
-            <b className="text-white">{money(sumOf(shown, "installments", "entrances") / (shown.length || 1))}</b> por{" "}
+            No período: <b className="text-white">{money(shownIncome)}</b>. Média:{" "}
+            <b className="text-white">{money(shownIncome / (shown.length || 1))}</b> por{" "}
             {range === ALL_YEARS ? "ano" : "mês"}.
           </p>
           <ColumnChart
