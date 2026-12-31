@@ -1,11 +1,17 @@
 import { useSession } from "@/context/SessionContext";
 import { ClientsDataInterface } from "@/types";
+import type { ContractRules } from "@/utils/contract";
 import { send } from "@/utils/request";
 import { usePathname } from "next/navigation";
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useState } from "react";
 import { useLotesData } from "./LotesDataContext";
 
-type ClientChange = { id: string } & { [Key in keyof ClientsDataInterface]?: ClientsDataInterface[Key] | null };
+type ClientChange = Pick<ClientsDataInterface, "id"> &
+  Partial<Pick<ClientsDataInterface, "status" | "paymentList">> & {
+    obs?: string | null;
+    rules?: ContractRules | null;
+    receipts?: number; // quantos recebimentos a tela via, obrigatório para mudar regras ou parcelas
+  };
 
 interface ClientsDataContextType {
   clientsData: ClientsDataInterface[] | null;

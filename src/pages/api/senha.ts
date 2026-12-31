@@ -1,7 +1,6 @@
-import { changePassword, getUser } from "@/server/auth";
+import { changePassword, confirmPassword, getUser } from "@/server/auth";
 import { RequestError } from "@/server/errors";
 import { handler } from "@/server/handler";
-import { checkPassword } from "@/server/password";
 import { passwordError } from "@/utils/login";
 
 export default handler({
@@ -11,7 +10,7 @@ export default handler({
     const { current, password } = req.body ?? {};
 
     // Com a senha provisória, a pessoa acabou de entrar com ela
-    if (!user.mustChange && !(typeof current === "string" && (await checkPassword(current, user.password)))) {
+    if (!user.mustChange && !(await confirmPassword(user, current))) {
       throw new RequestError(400, "A senha atual está incorreta");
     }
     const error = passwordError(password, user.login);

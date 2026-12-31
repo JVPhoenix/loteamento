@@ -121,6 +121,15 @@ export async function signIn(req: NextApiRequest, res: NextApiResponse, typedLog
   return user;
 }
 
+// Com limite, para que uma sessão esquecida aberta não sirva para descobrir a senha
+export async function confirmPassword(user: Users, password: unknown) {
+  if (typeof password !== "string" || password.length > 200) return false;
+  await countAttempt(`senha:${user.login}`, MAX_BY_LOGIN);
+  if (!(await checkPassword(password, user.password))) return false;
+  await db.loginAttempts.deleteMany({ where: { id: `senha:${user.login}` } });
+  return true;
+}
+
 // Encerra as sessões abertas em outros aparelhos
 export async function changePassword(res: NextApiResponse, login: string, password: string) {
   await db.users.update({ where: { login }, data: { password: await hashPassword(password), mustChange: false } });

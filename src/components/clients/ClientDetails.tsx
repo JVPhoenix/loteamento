@@ -3,6 +3,7 @@ import { useSession } from "@/context/SessionContext";
 import { ClientsDataInterface, PageSelector } from "@/types";
 import { paymentListToSave, sortPayments } from "@/utils/client";
 import { cleanRules, ContractRules, isPaidOff, isValidRules } from "@/utils/contract";
+import { paymentDateError } from "@/utils/payment";
 import { receiptOfPayments } from "@/utils/receipts";
 import { send } from "@/utils/request";
 import Link from "next/link";
@@ -15,6 +16,9 @@ import PaymentModal from "./PaymentModal";
 type Action =
   | { type: "pay" | "access" | "obs" | "rules" | "close" | "reopen" }
   | { type: "editPayment" | "removePayment" | "editReceipt" | "removeReceipt"; index: number };
+
+// Área de toque confortável no celular, para não apagar querendo editar
+const rowButton = `${linkButton} min-h-11 px-2`;
 
 const toIso = (date: string) => date.split("-").reverse().join("-");
 
@@ -44,12 +48,12 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
   const removing = action?.type === "removeReceipt" ? client.receipts[action.index] : undefined;
 
   const editButtons = (label: string, onEdit: () => void, onRemove?: () => void) => (
-    <span className="flex gap-3 text-sm">
-      <button type="button" className={linkButton} aria-label={`Editar ${label}`} onClick={onEdit}>
+    <span className="flex gap-2 text-sm">
+      <button type="button" className={rowButton} aria-label={`Editar ${label}`} onClick={onEdit}>
         Editar
       </button>
       {onRemove && (
-        <button type="button" className={linkButton} aria-label={`Apagar ${label}`} onClick={onRemove}>
+        <button type="button" className={rowButton} aria-label={`Apagar ${label}`} onClick={onRemove}>
           Apagar
         </button>
       )}
@@ -93,8 +97,12 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
       <input type="date" className={inputStyle} value={date} onChange={(e) => setDate(e.target.value)} />
     </Field>
   );
-  const savePayments = (list: string[]) => save({ id: client.id, paymentList: paymentListToSave(list) });
-  const withDate = (change: () => void) => (date ? change() : setError("Informe a data do pagamento"));
+  const savePayments = (list: string[]) => 
+    save({ id: client.id, receipts: client.receipts.length, paymentList: paymentListToSave(list) });
+  const withDate = (change: () => void) => {
+    const problem = paymentDateError(date && toIso(date));
+    return problem ? setError(problem) : change();
+  };
 
   return (
     <>
@@ -223,7 +231,7 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
           "Salvar",
           () =>
             isValidRules(rules)
-              ? save({ id: client.id, rules: cleanRules(rules) })
+              ? save({ id: client.id, receipts: client.receipts.length, rules: cleanRules(rules) })
               : setError("Há um campo incompleto ou inválido"),
           <ContractRulesForm rules={rules} onChange={setRules} />,
         )}

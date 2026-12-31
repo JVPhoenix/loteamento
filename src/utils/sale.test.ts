@@ -33,11 +33,20 @@ test("venda completa não tem erros", () => {
   assert.deepEqual(saleErrors(sale({ plan: 0, price: 100.5, digitalContract: "https://a.com/x" })), {});
 });
 
+test("vencimento no dia 31 é aceito em mês curto", () => {
+  assert.deepEqual(saleErrors(sale({ startDate: "31-02-2026" })), {});
+});
+
 test("aponta cada campo errado", () => {
   const bad: [object, string][] = [
     [{ name: " " }, "name"],
     [{ cpf: "123" }, "cpf"],
     [{ birth: "1990-01-01" }, "birth"],
+    [{ birth: "31-02-1990" }, "birth"],
+    [{ birth: "01-01-0199" }, "birth"],
+    [{ birth: "01-01-2999" }, "birth"],
+    [{ startDate: "10-13-2026" }, "startDate"],
+    [{ startDate: "10-10-0026" }, "startDate"],
     [{ phone: "(00) 0000" }, "phone"],
     [{ address: undefined }, "address"],
     [{ contractNumber: "123" }, "contractNumber"],

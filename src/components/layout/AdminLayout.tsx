@@ -52,7 +52,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
           </Link>
           <p className="text-sm lg:order-last">
             {firstName} ·{" "}
-            <button type="button" className="underline underline-offset-4" onClick={signOut}>
+            <button type="button" className="min-h-11 px-1 underline underline-offset-4" onClick={signOut}>
               Sair
             </button>
           </p>

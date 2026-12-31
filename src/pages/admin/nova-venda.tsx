@@ -153,7 +153,8 @@ export default function NewSale() {
     if (Object.keys(errors).length) {
       setShowErrors(true);
       setTimeout(() => {
-        page.current?.querySelector("[data-erro]")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        page.current?.querySelector("[data-erro]")?.scrollIntoView({ block: "center" });
+        page.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus({ preventScroll: true });
       });
       return;
     }

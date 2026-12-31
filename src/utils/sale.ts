@@ -1,4 +1,5 @@
 import { cleanRules, isValidRules, type ContractRules } from "./contract.ts";
+import { isRealDate, parseDate } from "./payment.ts";
 
 // Dados de uma venda. Etapa, lote e dimensão são preenchidos pela API a partir dos lotes escolhidos.
 export interface SaleClient {
@@ -57,7 +58,10 @@ export function nextContractNumber(phase: 1 | 2, used: string[]): string {
 const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 const isAmount = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value > 0;
 const matches = (value: unknown, format: RegExp) => typeof value === "string" && format.test(value);
-const DATE = /^\d{2}-\d{2}-\d{4}$/;
+// O nascimento é a primeira senha do cliente, então uma data errada impede o acesso dele
+const isBirth = (date: unknown) => isRealDate(date, 1900) && parseDate(date) < new Date();
+// O dia pode não existir no mês, como 31-02: ele guarda o dia de vencimento
+const isStartDate = (date: unknown) => matches(date, /^(0[1-9]|[12]\d|3[01])-(0[1-9]|1[0-2])-20\d{2}$/);
 
 // Usada na tela, para mostrar o erro no campo, e no servidor, para recusar a venda
 export function saleErrors({ loteIds, client }: Sale): SaleErrors {
@@ -65,12 +69,12 @@ export function saleErrors({ loteIds, client }: Sale): SaleErrors {
   if (!Array.isArray(loteIds) || !loteIds.length || !loteIds.every(isText)) errors.loteIds = "Escolha pelo menos um lote";
   if (!isText(client?.name)) errors.name = "Informe o nome";
   if (!matches(client?.cpf, /^\d{3}\.\d{3}\.\d{3}-\d{2}$/)) errors.cpf = "CPF incompleto";
-  if (!matches(client?.birth, DATE)) errors.birth = "Informe a data de nascimento";
+  if (!isBirth(client?.birth)) errors.birth = "Informe uma data de nascimento válida";
   if (!matches(client?.phone, /^\(\d{2}\) \d{4,5}-\d{4}$/)) errors.phone = "Telefone incompleto";
   if (!isText(client?.address)) errors.address = "Informe o endereço";
   if (!matches(client?.contractNumber, /^\d{6}-\d{4}$/)) errors.contractNumber = "O número tem 10 dígitos";
   if (!Number.isInteger(client?.plan) || client.plan < 0 || client.plan > 120) errors.plan = "Escolha o plano";
-  if (!matches(client?.startDate, DATE)) errors.startDate = "Informe a data";
+  if (!isStartDate(client?.startDate)) errors.startDate = "Informe uma data válida";
   if (client?.price !== undefined && !isAmount(client.price)) errors.price = "Informe o valor do lote";
   if (client?.entrance != null && !isAmount(client.entrance)) errors.entrance = "Informe o valor da entrada";
   if (client?.digitalContract && !matches(client.digitalContract, /^https?:\/\/\S+$/))

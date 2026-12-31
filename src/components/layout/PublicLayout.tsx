@@ -70,19 +70,19 @@ export default function PublicLayout({ children }: PropsWithChildren) {
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 md:grid-cols-3 md:px-6">
           <div>
             <h2 className="mb-2 text-lg font-bold text-yellow1">Fale com a gente</h2>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col">
               <li>
-                <a className="underline underline-offset-4" href={contacts.whatsapp} target="_blank" rel="noreferrer">
+                <a className="inline-block py-2 underline underline-offset-4" href={contacts.whatsapp} target="_blank" rel="noreferrer">
                   WhatsApp
                 </a>
               </li>
               <li>
-                <a className="underline underline-offset-4" href={contacts.instagram} target="_blank" rel="noreferrer">
+                <a className="inline-block py-2 underline underline-offset-4" href={contacts.instagram} target="_blank" rel="noreferrer">
                   Instagram
                 </a>
               </li>
               <li>
-                <a className="underline underline-offset-4" href={contacts.email}>
+                <a className="inline-block py-2 underline underline-offset-4" href={contacts.email}>
                   E-mail
                 </a>
               </li>

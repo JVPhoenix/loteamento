@@ -44,13 +44,13 @@ export default function HeroPhotos() {
             type="button"
             aria-label={`Mostrar a foto ${index + 1} de ${photos.length}`}
             aria-current={index === current}
-            className="p-2"
+            className="flex h-11 w-11 items-center justify-center"
             onClick={() => setCurrent(index)}
           >
             <span className={twMerge("block h-3 w-3 rounded-full bg-white/60", index === current && "bg-yellow1")} />
           </button>
         ))}
-        <button type="button" className="p-2 text-sm font-bold" onClick={() => setPlaying(!playing)}>
+        <button type="button" className="min-h-11 px-2 text-sm font-bold" onClick={() => setPlaying(!playing)}>
           {playing ? "Pausar" : "Passar"}
         </button>
       </div>
