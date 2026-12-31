@@ -1,4 +1,14 @@
-import { Card, Field, inputStyle, linkButton, PageTitle, primaryButton, Row, secondaryButton } from "@/components/ui";
+import {
+  Card,
+  Disclosure,
+  ErrorBox,
+  Field,
+  inputStyle,
+  PageTitle,
+  primaryButton,
+  Row,
+  secondaryButton,
+} from "@/components/ui";
 import { Busy, Loading } from "@/components/Loading";
 import { useClientsData } from "@/context/ClientsDataContext";
 import { ClientsDataInterface, PageSelector } from "@/types";
@@ -9,6 +19,7 @@ import {
   shortDate,
   totalArea,
 } from "@/utils/contractDocument";
+import { FileDown, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useState } from "react";
@@ -131,9 +142,8 @@ function ContractPage({ client }: { client: ClientsDataInterface }) {
               <Field label="Profissão">{input("job", "autônomo(a)")}</Field>
             </div>
             <Field label="RG ou CNH (opcional)">{input("document", "RG 0000000 SSP/PI")}</Field>
-            <details open={!!client.details?.secondName}>
-              <summary className="cursor-pointer font-bold text-yellow1">Há um segundo comprador</summary>
-              <div className="flex flex-col gap-4 pt-4">
+            <Disclosure label="Há um segundo comprador" open={!!client.details?.secondName}>
+              <div className="flex flex-col gap-4">
                 <Field label="Nome completo do 2º comprador">{input("secondName")}</Field>
                 <Field label="Dados do 2º comprador">
                   <textarea
@@ -145,7 +155,7 @@ function ContractPage({ client }: { client: ClientsDataInterface }) {
                   />
                 </Field>
               </div>
-            </details>
+            </Disclosure>
           </Card>
         </div>
 
@@ -180,17 +190,14 @@ function ContractPage({ client }: { client: ClientsDataInterface }) {
       <p className="text-sm text-gray-300">
         Ao baixar, a rua e os dados do comprador ficam salvos no cadastro. Leia o contrato antes de assinar.
       </p>
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-100 p-3 font-bold text-red-800">
-          {error}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-3">
+      {error && <ErrorBox>{error}</ErrorBox>}
+      <div className="grid gap-3 sm:flex sm:flex-wrap">
         <button type="button" className={primaryButton} disabled={busy} onClick={download}>
+          {!busy && <FileDown size={18} />}
           {busy ? <Busy>Gerando</Busy> : "Baixar contrato em PDF"}
         </button>
         <Link className={secondaryButton} href={PageSelector.AdminClients}>
-          Ver clientes
+          <Users size={18} /> Ver clientes
         </Link>
       </div>
     </>
@@ -213,12 +220,12 @@ export default function AdminContract() {
       ) : !clientsData ? (
         <Loading />
       ) : (
-        <p>
-          Contrato não encontrado.{" "}
-          <Link className={linkButton} href={PageSelector.AdminClients}>
-            Escolha um cliente
+        <>
+          <p>Contrato não encontrado.</p>
+          <Link className={`${secondaryButton} self-start`} href={PageSelector.AdminClients}>
+            <Users size={18} /> Escolher um cliente
           </Link>
-        </p>
+        </>
       )}
     </div>
   );

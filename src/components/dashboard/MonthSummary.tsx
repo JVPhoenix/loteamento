@@ -1,4 +1,5 @@
 import { Card, Field, inputStyle, money, Row, secondaryButton } from "@/components/ui";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { monthTitle, PeriodTotals, sumOf } from "@/utils/dashboard";
 
 const percent = (value: number) =>
@@ -54,7 +55,7 @@ export function MonthSummary({ months, thisMonth, month, setMonth, costs }: Mont
           disabled={!before}
           onClick={() => setMonth(before.period)}
         >
-          Anterior
+          <ChevronLeft size={18} /> Anterior
         </button>
         <button
           type="button"
@@ -62,7 +63,7 @@ export function MonthSummary({ months, thisMonth, month, setMonth, costs }: Mont
           disabled={isThisMonth}
           onClick={() => setMonth(months[index + 1].period)}
         >
-          Próximo
+          Próximo <ChevronRight size={18} />
         </button>
       </div>
 
@@ -86,7 +87,7 @@ export function MonthSummary({ months, thisMonth, month, setMonth, costs }: Mont
           <dl>
             <Row label="Parcelas">{money(current.installments)}</Row>
             <Row label="Entradas e à vista">{money(current.entrances)}</Row>
-            {costs && <Row label="Custos">{money(-cost)}</Row>}
+            {costs && <Row label="Custos">{money(-cost || 0)}</Row>}
           </dl>
         </div>
         <div>

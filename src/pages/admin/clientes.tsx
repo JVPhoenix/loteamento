@@ -1,9 +1,10 @@
 import ClientDetails from "@/components/clients/ClientDetails";
 import { StatusBadge } from "@/components/clients/ContractView";
-import { Field, inputStyle, linkButton, PageTitle } from "@/components/ui";
+import { Field, inputStyle, PageTitle, smallButton } from "@/components/ui";
 import { useClientsData } from "@/context/ClientsDataContext";
 import { PageSelector } from "@/types";
 import { ClientStatus, clientStatus, searchable, statusLabels } from "@/utils/client";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useState } from "react";
@@ -25,8 +26,8 @@ export default function AdminClients() {
     return (
       <div key={selected.id} className="mx-auto flex w-full max-w-5xl animate-page flex-col gap-4 p-4 md:p-6">
         <PageTitle>Contrato</PageTitle>
-        <Link className={`${linkButton} self-start`} href={`${PageSelector.AdminClients}${filter}`}>
-          Voltar para a lista
+        <Link className={`${smallButton} self-start`} href={`${PageSelector.AdminClients}${filter}`}>
+          <ArrowLeft size={16} /> Voltar para a lista
         </Link>
         <ClientDetails key={selected.id} client={selected} />
       </div>
@@ -96,13 +97,14 @@ export default function AdminClients() {
               href={`${PageSelector.AdminClients}?cliente=${client.id}${situation && `&situacao=${situation}`}`}
               className="flex items-center justify-between gap-4 p-4 hover:bg-paper"
             >
-              <span className="min-w-0">
-                <b className="block">{client.name}</b>
+              <span className="min-w-0 flex-1">
+                <b className="block font-semibold">{client.name}</b>
                 <span className="text-sm text-gray-300">
                   {client.lote} · {client.phase}ª etapa · {client.contractNumber}
                 </span>
               </span>
               <StatusBadge status={status} />
+              <ChevronRight size={18} aria-hidden="true" className="hidden shrink-0 text-gray-400 sm:block" />
             </Link>
           </li>
         ))}

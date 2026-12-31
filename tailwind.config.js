@@ -3,6 +3,8 @@ module.exports = {
   content: ["./src/pages/**/*.{ts,tsx}", "./src/components/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      // Tela de toque: os botões pequenos crescem para caber o dedo
+      screens: { touch: { raw: "(pointer: coarse)" } },
       // Todas chegam rápido e desaceleram. Sem movimento para quem pediu isso no aparelho (globals.css)
       keyframes: {
         page: { from: { opacity: "0", transform: "translateY(10px)" } },
@@ -27,9 +29,12 @@ module.exports = {
         black1: "#2b2b2b",
         yellow1: "#ffcc29",
         brand: "#2e6b2f",
-        brandDark: "#1f4d22",
+        brandHover: "#377e38",
         paper: "#2b2b2b",
         surface: "#1c1c1c",
+        field: "#131313",
+        raised: "#333333",
+        raisedHover: "#414141",
         line: "#454545",
         // Gráficos: cores conferidas para daltonismo e contraste no fundo "surface"
         chartBlue: "#338ced",

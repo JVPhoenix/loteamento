@@ -6,9 +6,10 @@ import {
   Check,
   choiceStyle,
   ErrorText,
+  Disclosure,
   Field,
+  iconButton,
   inputStyle,
-  linkButton,
   Modal,
   money,
   MoneyInput,
@@ -34,6 +35,7 @@ import {
 } from "@/utils/contract";
 import { maskContractNumber, maskCpf, maskPhone, nextContractNumber, Sale, saleErrors, SaleErrors } from "@/utils/sale";
 import { send } from "@/utils/request";
+import { FileDown, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useRef, useState } from "react";
@@ -197,11 +199,11 @@ export default function NewSale() {
         <div className="flex flex-wrap justify-center gap-3">
           {created && (
             <Link className={primaryButton} href={`${PageSelector.AdminContract}?id=${created.id}`}>
-              Gerar contrato em PDF
+              <FileDown size={18} /> Gerar contrato em PDF
             </Link>
           )}
           <button type="button" className={secondaryButton} onClick={() => setDone(null)}>
-            Nova venda
+            <Plus size={18} /> Nova venda
           </button>
           <Link className={secondaryButton} href={PageSelector.AdminClients}>
             Ver clientes
@@ -257,8 +259,14 @@ export default function NewSale() {
                         <p className="text-sm font-bold">Reservado para {lote.reservedFor || "não informado"}</p>
                       )}
                     </div>
-                    <button type="button" className={linkButton} onClick={() => toggleLote(lote)}>
-                      Tirar
+                    <button
+                      type="button"
+                      aria-label={`Tirar ${lote.label}`}
+                      title="Tirar"
+                      className={iconButton}
+                      onClick={() => toggleLote(lote)}
+                    >
+                      <X size={16} />
                     </button>
                   </div>
                 ))}
@@ -319,7 +327,7 @@ export default function NewSale() {
 
             <Card title="3. Pagamento">
               <div className="flex flex-col gap-1">
-                <span className="text-sm font-bold">Plano</span>
+                <span className="text-sm font-semibold text-gray-200">Plano</span>
                 <div className="flex flex-wrap items-center gap-2">
                   {plans.map((number) => (
                     <button
@@ -406,12 +414,9 @@ export default function NewSale() {
                 checked={form.special}
                 onChange={(checked) => change({ special: checked })}
               />
-              <details open={!!shown.rules || undefined}>
-                <summary className="cursor-pointer font-bold text-yellow1">Regras próprias deste contrato</summary>
-                <div className="pt-4">
-                  <ContractRulesForm rules={form.rules} onChange={(value) => change({ rules: value })} />
-                </div>
-              </details>
+              <Disclosure label="Regras próprias deste contrato" open={!!shown.rules}>
+                <ContractRulesForm rules={form.rules} onChange={(value) => change({ rules: value })} />
+              </Disclosure>
               <ErrorText>{shown.rules}</ErrorText>
             </Card>
           </div>

@@ -1,7 +1,7 @@
 import { Column, ColumnChart } from "@/components/dashboard/ColumnChart";
 import { MonthSummary } from "@/components/dashboard/MonthSummary";
 import { OverdueByAge } from "@/components/dashboard/OverdueByAge";
-import { Card, Field, inputStyle, linkButton, money, PageTitle, primaryButton } from "@/components/ui";
+import { Card, Field, inputStyle, money, PageTitle, primaryButton, secondaryButton, smallButton } from "@/components/ui";
 import { useClientsData } from "@/context/ClientsDataContext";
 import { useExpensesData } from "@/context/ExpensesDataContext";
 import { useLotesData } from "@/context/LotesDataContext";
@@ -21,6 +21,7 @@ import {
   yearlyTotals,
 } from "@/utils/dashboard";
 import { costsIn, expenseMonth } from "@/utils/expense";
+import { Plus, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { ReactNode, useMemo, useState } from "react";
 
@@ -63,7 +64,7 @@ const percent = (part: number, whole: number) =>
 
 const Item = ({ href, title, detail, value }: { href: string; title: string; detail: string; value?: string }) => (
   <li className="border-b border-line last:border-0">
-    <Link href={href} className="flex items-center justify-between gap-4 py-3 hover:text-white">
+    <Link href={href} className="-mx-2 flex items-center justify-between gap-4 rounded-lg px-2 py-3 hover:bg-paper">
       <span className="min-w-0">
         <b className="block truncate">{title}</b>
         <span className="text-sm text-gray-300">{detail}</span>
@@ -74,7 +75,7 @@ const Item = ({ href, title, detail, value }: { href: string; title: string; det
 );
 
 const List = ({ empty, children }: { empty: string; children: ReactNode[] }) =>
-  children.length ? <ul className="max-h-[28rem] overflow-y-auto">{children}</ul> : <p>{empty}</p>;
+  children.length ? <ul className="-mx-2 max-h-[28rem] overflow-y-auto px-2">{children}</ul> : <p>{empty}</p>;
 
 const clientLink = (client: ClientsDataInterface) => `${PageSelector.AdminClients}?cliente=${client.id}`;
 
@@ -102,7 +103,7 @@ export default function AdminHome() {
             reloadLotes();
           }}
         >
-          Tentar de novo
+          <RotateCcw size={18} /> Tentar de novo
         </button>
       </div>
     );
@@ -256,8 +257,8 @@ export default function AdminHome() {
               : "Não foi possível carregar os custos. Atualize a página para tentar de novo."}
           </p>
           {expenses && (
-            <Link className={`${linkButton} self-start`} href={PageSelector.AdminExpenses}>
-              Lançar custos
+            <Link className={`${secondaryButton} self-start`} href={PageSelector.AdminExpenses}>
+              <Plus size={18} /> Lançar custos
             </Link>
           )}
         </Card>
@@ -331,12 +332,12 @@ export default function AdminHome() {
             ))}
           </List>
           {count("especial") > 0 && (
-            <p className="text-sm">
-              {count("especial")} contratos especiais ainda sem regras não entram nesta conta.{" "}
-              <Link className={linkButton} href={`${PageSelector.AdminClients}?situacao=especial`}>
-                Ver
+            <div className="flex items-center justify-between gap-4 text-sm">
+              <p>{count("especial")} contratos especiais ainda sem regras não entram nesta conta.</p>
+              <Link className={smallButton} href={`${PageSelector.AdminClients}?situacao=especial`}>
+                Ver<span className="sr-only"> os contratos especiais</span>
               </Link>
-            </p>
+            </div>
           )}
         </Card>
 

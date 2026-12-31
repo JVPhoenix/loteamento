@@ -1,9 +1,10 @@
 import { ChangePasswordForm } from "@/components/account";
 import ContractView from "@/components/clients/ContractView";
 import { Loading } from "@/components/Loading";
-import { Card, Field, inputStyle, linkButton, PageTitle, primaryButton } from "@/components/ui";
+import { Card, Field, inputStyle, PageTitle, primaryButton, smallButton } from "@/components/ui";
 import { useSession } from "@/context/SessionContext";
 import { ClientsDataInterface, PageSelector } from "@/types";
+import { ArrowLeft, KeyRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
@@ -83,7 +84,8 @@ export default function ClientArea() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold text-yellow1">Área do cliente</h1>
         {ready && (
-          <button type="button" className={linkButton} onClick={() => setChanging(!changing)}>
+          <button type="button" className={smallButton} onClick={() => setChanging(!changing)}>
+            {changing ? <ArrowLeft size={16} /> : <KeyRound size={16} />}
             {changing ? "Voltar" : "Trocar a senha"}
           </button>
         )}

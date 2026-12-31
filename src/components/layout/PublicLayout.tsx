@@ -1,6 +1,7 @@
 import { useSession } from "@/context/SessionContext";
 import { PageSelector } from "@/types";
 import { contacts } from "@/utils/contacts";
+import { Camera, FileText, Images, LayoutDashboard, LogIn, LogOut, Mail, Map, Menu, MessageCircle, Phone, User } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { PropsWithChildren, useEffect, useRef } from "react";
@@ -9,9 +10,9 @@ import AccountMenu, { accountItem } from "./AccountMenu";
 import { Credits } from "./Credits";
 
 const links = [
-  { href: PageSelector.Lotes, label: "Lotes" },
-  { href: PageSelector.Photos, label: "Fotos" },
-  { href: PageSelector.Contact, label: "Contato" },
+  { href: PageSelector.Lotes, label: "Lotes", icon: Map },
+  { href: PageSelector.Photos, label: "Fotos", icon: Images },
+  { href: PageSelector.Contact, label: "Contato", icon: Phone },
 ];
 
 export default function PublicLayout({ children }: PropsWithChildren) {
@@ -25,18 +26,18 @@ export default function PublicLayout({ children }: PropsWithChildren) {
 
   const account = isStaff
     ? [
-        { href: PageSelector.Admin, label: "Dashboard" },
-        { href: PageSelector.AdminProfile, label: "Meu perfil" },
-        { href: PageSelector.ClientArea, label: "Meus contratos" },
+        { href: PageSelector.Admin, label: "Dashboard", icon: LayoutDashboard },
+        { href: PageSelector.AdminProfile, label: "Meu perfil", icon: User },
+        { href: PageSelector.ClientArea, label: "Meus contratos", icon: FileText },
       ]
-    : [{ href: PageSelector.ClientArea, label: "Meu contrato" }];
+    : [{ href: PageSelector.ClientArea, label: "Meu contrato", icon: FileText }];
 
   const signIn = (
     <Link
       href={PageSelector.Login}
-      className="rounded-lg bg-yellow1 px-5 py-3 text-center font-bold text-black1 hover:brightness-95"
+      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-yellow1 px-4 font-semibold text-black1 hover:brightness-95 active:scale-[0.98]"
     >
-      Entrar
+      <LogIn size={18} /> Entrar
     </Link>
   );
 
@@ -48,7 +49,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
             <Image src="/logoLoteamento.png" alt="Loteamento R. Martins" width={150} height={60} priority />
           </Link>
           <div className="hidden items-center gap-8 md:flex">
-            <nav className="flex gap-6 font-bold">
+            <nav className="flex gap-6 font-semibold">
               {links.map(({ href, label }) => (
                 <Link key={href} href={href} className="py-2 hover:text-yellow1">
                   {label}
@@ -63,13 +64,13 @@ export default function PublicLayout({ children }: PropsWithChildren) {
             </div>
           </div>
           <details ref={menu} className="md:hidden">
-            <summary className="cursor-pointer list-none rounded-lg border border-white/50 px-4 py-2 font-bold">
-              Menu
+            <summary className="flex min-h-11 cursor-pointer items-center gap-2 list-none rounded-lg border border-white/15 bg-raised px-4 font-semibold hover:bg-raisedHover [&::-webkit-details-marker]:hidden">
+              <Menu size={18} /> Menu
             </summary>
-            <nav className="absolute inset-x-0 top-full flex animate-pop flex-col border-t border-line bg-black p-2 font-bold">
-              {links.map(({ href, label }) => (
+            <nav className="absolute inset-x-0 top-full flex animate-pop flex-col border-t border-line bg-black p-2">
+              {links.map(({ href, label, icon: Icon }) => (
                 <Link key={href} href={href} className={accountItem}>
-                  {label}
+                  <Icon size={18} /> {label}
                 </Link>
               ))}
               {!loading && (
@@ -77,13 +78,13 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                   {logged ? (
                     <>
                       <p className="px-4 py-2 text-sm font-normal text-gray-300">Conta de {firstName}</p>
-                      {account.map(({ href, label }) => (
+                      {account.map(({ href, label, icon: Icon }) => (
                         <Link key={href} href={href} className={accountItem}>
-                          {label}
+                          <Icon size={18} /> {label}
                         </Link>
                       ))}
                       <button type="button" className={accountItem} onClick={signOut}>
-                        Sair
+                        <LogOut size={18} /> Sair
                       </button>
                     </>
                   ) : (
@@ -108,18 +109,18 @@ export default function PublicLayout({ children }: PropsWithChildren) {
             <h2 className="mb-2 text-lg font-bold text-yellow1">Fale com a gente</h2>
             <ul className="flex flex-col">
               <li>
-                <a className="inline-block py-2 underline underline-offset-4" href={contacts.whatsapp} target="_blank" rel="noreferrer">
-                  WhatsApp
+                <a className="inline-flex min-h-11 items-center gap-3 hover:text-yellow1" href={contacts.whatsapp} target="_blank" rel="noreferrer">
+                  <MessageCircle size={18} className="text-yellow1" /> WhatsApp
                 </a>
               </li>
               <li>
-                <a className="inline-block py-2 underline underline-offset-4" href={contacts.instagram} target="_blank" rel="noreferrer">
-                  Instagram
+                <a className="inline-flex min-h-11 items-center gap-3 hover:text-yellow1" href={contacts.instagram} target="_blank" rel="noreferrer">
+                  <Camera size={18} className="text-yellow1" /> Instagram
                 </a>
               </li>
               <li>
-                <a className="inline-block py-2 underline underline-offset-4" href={contacts.email}>
-                  E-mail
+                <a className="inline-flex min-h-11 items-center gap-3 hover:text-yellow1" href={contacts.email}>
+                  <Mail size={18} className="text-yellow1" /> E-mail
                 </a>
               </li>
             </ul>

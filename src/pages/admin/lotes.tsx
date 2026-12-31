@@ -2,6 +2,7 @@ import LoteSelect from "@/components/lotes/LoteSelect";
 import LotesMap from "@/components/lotes/LotesMap";
 import {
   Card,
+  dangerTone,
   Field,
   inputStyle,
   Modal,
@@ -16,9 +17,11 @@ import { useLotesData } from "@/context/LotesDataContext";
 import { useSession } from "@/context/SessionContext";
 import { LotesDataInterface, LotesStatus, PageSelector } from "@/types";
 import { maskPhone } from "@/utils/sale";
+import { BookmarkPlus, BookmarkX, Handshake, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useState } from "react";
+import { twMerge } from "tailwind-merge";
 
 const situations: Record<string, string> = {
   [LotesStatus.Free]: "Livre",
@@ -87,20 +90,21 @@ function LoteDetails({ lote }: { lote: LotesDataInterface }) {
       </dl>
 
       {lote.situation !== LotesStatus.Sold && (
-        <div className="flex flex-wrap gap-3">
+        <div className="grid gap-3 sm:flex sm:flex-wrap">
           {isManager && (
             <Link className={primaryButton} href={`${PageSelector.AdminSale}?lote=${lote.id}`}>
-              Vender
+              <Handshake size={18} /> Vender
             </Link>
           )}
           {canChange && (
             <button type="button" className={secondaryButton} onClick={() => open("reserve")}>
+              {reserved ? <Pencil size={18} /> : <BookmarkPlus size={18} />}
               {reserved ? "Editar reserva" : "Reservar"}
             </button>
           )}
           {reserved && canChange && (
-            <button type="button" className={secondaryButton} onClick={() => open("release")}>
-              Remover reserva
+            <button type="button" className={twMerge(secondaryButton, dangerTone)} onClick={() => open("release")}>
+              <BookmarkX size={18} /> Remover reserva
             </button>
           )}
         </div>

@@ -2,10 +2,11 @@ import HeroPhotos from "@/components/HeroPhotos";
 import { Spinner } from "@/components/Loading";
 import LoteSelect from "@/components/lotes/LoteSelect";
 import LotesMap from "@/components/lotes/LotesMap";
-import { Card, Field, linkButton, money, PhaseTabs, primaryButton, Row } from "@/components/ui";
+import { Card, Field, money, PhaseTabs, primaryButton, Row, secondaryButton } from "@/components/ui";
 import { useLotesData } from "@/context/LotesDataContext";
 import { LotesDataInterface, LotesStatus, PageSelector } from "@/types";
 import { contacts } from "@/utils/contacts";
+import { Check, Images, MapPin, MessageCircle, X } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
 import { useState } from "react";
@@ -87,10 +88,10 @@ function LotesSection() {
                   As parcelas têm reajuste de 5% ao ano, a partir do segundo ano.
                 </p>
                 <a className={primaryButton} href={contacts.whatsapp} target="_blank" rel="noreferrer">
-                  Tenho interesse
+                  <MessageCircle size={18} /> Tenho interesse
                 </a>
-                <button type="button" className={linkButton} onClick={() => setSelectedIds([])}>
-                  Limpar escolha
+                <button type="button" className={secondaryButton} onClick={() => setSelectedIds([])}>
+                  <X size={18} /> Limpar escolha
                 </button>
               </>
             )}
@@ -122,16 +123,16 @@ export default function Home() {
             Às margens da PI-309, em frente ao Parque Aquático Vale Encantado. Entrada de 10% e parcelas em até 60 vezes.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a href="#lotes" className="rounded-lg bg-yellow1 px-6 py-3 font-bold text-black1 hover:brightness-95">
-              Ver lotes e preços
+            <a href="#lotes" className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-yellow1 px-6 py-3 font-semibold text-black1 hover:brightness-95 active:scale-[0.98]">
+              <MapPin size={20} /> Ver lotes e preços
             </a>
             <a
               href={contacts.whatsapp}
               target="_blank"
               rel="noreferrer"
-              className="rounded-lg border-2 border-white px-6 py-3 font-bold hover:bg-white hover:text-black1"
+              className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-white/70 bg-black/30 px-6 py-3 font-semibold hover:bg-white hover:text-black1 active:scale-[0.98]"
             >
-              Falar no WhatsApp
+              <MessageCircle size={20} /> Falar no WhatsApp
             </a>
           </div>
         </div>
@@ -145,13 +146,13 @@ export default function Home() {
             <h2 className="mb-4 text-3xl font-bold text-yellow1">O que já está pronto</h2>
             <ul className="flex flex-col gap-3 text-lg">
               {structure.map((item) => (
-                <li key={item} className="border-l-4 border-yellow1 pl-3">
-                  {item}
+                <li key={item} className="flex items-center gap-3">
+                  <Check size={20} strokeWidth={3} className="shrink-0 text-yellow1" /> {item}
                 </li>
               ))}
             </ul>
-            <Link className={`${linkButton} mt-6 inline-block`} href={PageSelector.Photos}>
-              Ver fotos do loteamento
+            <Link className={`${secondaryButton} mt-6`} href={PageSelector.Photos}>
+              <Images size={18} /> Ver fotos do loteamento
             </Link>
           </div>
           <div>

@@ -1,8 +1,9 @@
 import {
   Card,
+  dangerTone,
   Field,
+  iconButton,
   inputStyle,
-  linkButton,
   Modal,
   money,
   MoneyInput,
@@ -20,11 +21,12 @@ import {
   SavedExpense,
   sortExpenses,
 } from "@/utils/expense";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { twMerge } from "tailwind-merge";
 
 const today = () => new Date().toLocaleDateString("pt-BR").replaceAll("/", "-");
 const flip = (date: string) => date.split("-").reverse().join("-");
-const rowButton = `${linkButton} min-h-11`;
 
 function ExpenseModal({ expense, onClose }: { expense?: SavedExpense; onClose: () => void }) {
   const { saveExpense } = useExpensesData();
@@ -144,7 +146,7 @@ export default function AdminExpenses() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold text-yellow1">Custos</h1>
         <button type="button" className={primaryButton} onClick={() => setAction({ type: "create" })}>
-          Lançar custo
+          <Plus size={18} /> Lançar custo
         </button>
       </div>
 
@@ -178,26 +180,37 @@ export default function AdminExpenses() {
             <Card title="Lançamentos">
               <ul key={chosen} className="animate-appear">
                 {shown.map((expense) => (
-                  <li key={expense.id} className="border-b border-line py-3 last:border-0">
-                    <div className="flex items-start justify-between gap-4">
+                  <li
+                    key={expense.id}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line py-3 first:pt-0 last:border-0 last:pb-0"
+                  >
+                    <div className="flex min-w-0 flex-1 basis-60 items-start justify-between gap-4">
                       <span className="min-w-0 break-words">
-                        <b className="block">{expense.description}</b>
+                        <b className="block font-semibold">{expense.description}</b>
                         <span className="text-sm text-gray-300">
                           {expense.date.replaceAll("-", "/")} · {expense.category} · por {expense.registeredBy}
                         </span>
                       </span>
                       <b className="whitespace-nowrap">{money(expense.amount)}</b>
                     </div>
-                    <div className="flex gap-x-4">
-                      <button type="button" className={rowButton} onClick={() => setAction({ type: "edit", expense })}>
-                        Corrigir
+                    <div className="ml-auto flex gap-2">
+                      <button
+                        type="button"
+                        aria-label={`Corrigir ${expense.description}`}
+                        title="Corrigir"
+                        className={iconButton}
+                        onClick={() => setAction({ type: "edit", expense })}
+                      >
+                        <Pencil size={16} />
                       </button>
                       <button
                         type="button"
-                        className={rowButton}
+                        aria-label={`Apagar ${expense.description}`}
+                        title="Apagar"
+                        className={twMerge(iconButton, dangerTone)}
                         onClick={() => setAction({ type: "remove", expense })}
                       >
-                        Apagar
+                        <Trash2 size={16} />
                       </button>
                     </div>
                   </li>

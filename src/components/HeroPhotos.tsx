@@ -1,3 +1,4 @@
+import { Pause, Play } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { twMerge } from "tailwind-merge";
@@ -50,8 +51,14 @@ export default function HeroPhotos() {
             <span className={twMerge("block h-3 w-3 rounded-full bg-white/60", index === current && "bg-yellow1")} />
           </button>
         ))}
-        <button type="button" className="min-h-11 px-2 text-sm font-bold" onClick={() => setPlaying(!playing)}>
-          {playing ? "Pausar" : "Passar"}
+        <button
+          type="button"
+          aria-label={playing ? "Pausar as fotos" : "Passar as fotos"}
+          title={playing ? "Pausar" : "Passar"}
+          className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-white/15"
+          onClick={() => setPlaying(!playing)}
+        >
+          {playing ? <Pause size={18} /> : <Play size={18} />}
         </button>
       </div>
     </>

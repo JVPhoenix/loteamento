@@ -1,4 +1,4 @@
-import { money } from "@/components/ui";
+import { Disclosure, money } from "@/components/ui";
 import { KeyboardEvent, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -192,10 +192,7 @@ export function ColumnChart({
         </div>
       </div>
 
-      <details>
-        <summary className="w-fit cursor-pointer py-2 text-sm font-bold text-yellow1 hover:text-white">
-          Ver em tabela
-        </summary>
+      <Disclosure label="Ver em tabela">
         <div className="overflow-x-auto">
           <table className="w-full text-right text-sm tabular-nums">
             <caption className="sr-only">{name}</caption>
@@ -243,7 +240,7 @@ export function ColumnChart({
             </tbody>
           </table>
         </div>
-      </details>
+      </Disclosure>
     </div>
   );
 }

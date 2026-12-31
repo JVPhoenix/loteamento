@@ -1,5 +1,7 @@
 import type { ContractRules, ContractSurcharge } from "@/utils/contract";
-import { Check, Field, inputStyle, linkButton, secondaryButton } from "../ui";
+import { Plus, Trash2 } from "lucide-react";
+import { twMerge } from "tailwind-merge";
+import { Check, dangerTone, Field, inputStyle, secondaryButton, smallButton } from "../ui";
 
 interface ContractRulesFormInterface {
   rules: ContractRules;
@@ -67,16 +69,16 @@ export default function ContractRulesForm({ rules, onChange }: ContractRulesForm
             />
             <button
               type="button"
-              className={linkButton}
+              className={twMerge(smallButton, dangerTone)}
               onClick={() => setSurcharges(surcharges.filter((_, i) => i !== index))}
             >
-              Remover
+              <Trash2 size={16} /> Remover
             </button>
           </div>
         </div>
       ))}
       <button type="button" className={secondaryButton} onClick={() => setSurcharges([...surcharges, {}])}>
-        Adicionar valor a parcelas
+        <Plus size={18} /> Adicionar valor a parcelas
       </button>
     </div>
   );

@@ -10,22 +10,20 @@ import {
   overdueInstallments,
   paidInstallments,
 } from "@/utils/contract";
+import { ExternalLink } from "lucide-react";
 import { ReactNode } from "react";
-import { twMerge } from "tailwind-merge";
-import { Card, linkButton, money, Row } from "../ui";
+import { Badge, Card, money, Row, secondaryButton, Tone } from "../ui";
 
-const statusColors: Record<ClientStatus, string> = {
-  atrasado: "bg-red-100 text-red-800",
-  regular: "bg-green-100 text-green-900",
-  quitado: "bg-blue-100 text-blue-900",
-  especial: "bg-yellow-100 text-yellow-900",
-  desistente: "bg-gray-200 text-gray-800",
+const statusTones: Record<ClientStatus, Tone> = {
+  atrasado: "red",
+  regular: "green",
+  quitado: "blue",
+  especial: "yellow",
+  desistente: "gray",
 };
 
 export const StatusBadge = ({ status }: { status: ClientStatus }) => (
-  <span className={twMerge("whitespace-nowrap rounded-full px-3 py-1 text-sm font-bold", statusColors[status])}>
-    {statusLabels[status]}
-  </span>
+  <Badge tone={statusTones[status]}>{statusLabels[status]}</Badge>
 );
 
 const Figure = ({ label, value, detail }: { label: string; value: string; detail?: string }) => (
@@ -94,14 +92,13 @@ export default function ContractView(props: ContractViewInterface) {
 
       {/* O servidor não manda a observação para o cliente */}
       {(client.obs || obsAction) && (
-        <Card title="Observação (só a equipe vê)">
+        <Card title="Observação (só a equipe vê)" action={obsAction}>
           <p className="whitespace-pre-wrap">{client.obs || "Nenhuma."}</p>
-          {obsAction}
         </Card>
       )}
 
       {(rules.length > 0 || rulesAction) && (
-        <Card title="Regras deste contrato">
+        <Card title="Regras deste contrato" action={rulesAction}>
           {rules.length ? (
             <ul className="list-disc pl-5">
               {rules.map((rule) => (
@@ -111,7 +108,6 @@ export default function ContractView(props: ContractViewInterface) {
           ) : (
             <p>Contrato comum, sem regras próprias.</p>
           )}
-          {rulesAction}
         </Card>
       )}
 
@@ -136,8 +132,8 @@ export default function ContractView(props: ContractViewInterface) {
             )}
           </dl>
           {/^https?:\/\//.test(client.digitalContract) && (
-            <a className={linkButton} href={client.digitalContract} target="_blank" rel="noreferrer">
-              Abrir contrato digital
+            <a className={secondaryButton} href={client.digitalContract} target="_blank" rel="noreferrer">
+              <ExternalLink size={18} /> Abrir contrato digital
             </a>
           )}
         </Card>
@@ -161,7 +157,7 @@ export default function ContractView(props: ContractViewInterface) {
           <ul>
             {client.receipts
               .map((receipt, index) => (
-                <li key={index} className="flex flex-wrap justify-between gap-x-4 border-b border-line py-2">
+                <li key={index} className="flex flex-wrap items-center justify-between gap-x-4 border-b border-line py-1 last:border-0">
                   <span>
                     {receipt.date.replaceAll("-", "/")} ·{" "}
                     {receipt.installments === 1 ? "1 parcela" : `${receipt.installments} parcelas`}

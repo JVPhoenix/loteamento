@@ -56,6 +56,20 @@
       opacity: 0.4;
     }
   }
+  /* Seta e lupa no lugar das do navegador. O espaço delas está em inputStyle */
+  select,
+  input[type="search"] {
+    background-repeat: no-repeat;
+    background-size: 1.125rem;
+  }
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d1d5db' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+  }
+  input[type="search"] {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d1d5db' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+    background-position: left 0.75rem center;
+  }
   :focus-visible {
     outline: 3px solid #ffcc29;
     outline-offset: 2px;

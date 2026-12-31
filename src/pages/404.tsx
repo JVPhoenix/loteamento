@@ -1,5 +1,6 @@
 import { PageTitle, primaryButton } from "@/components/ui";
 import { PageSelector } from "@/types";
+import { House } from "lucide-react";
 import Link from "next/link";
 
 export default function NotFound() {
@@ -8,7 +9,7 @@ export default function NotFound() {
       <PageTitle>Página não encontrada</PageTitle>
       <h1 className="text-3xl font-bold">Esta página não existe</h1>
       <Link className={primaryButton} href={PageSelector.Home}>
-        Ir para a página inicial
+        <House size={18} /> Ir para a página inicial
       </Link>
     </div>
   );

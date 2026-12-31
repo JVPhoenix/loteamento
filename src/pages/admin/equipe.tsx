@@ -1,9 +1,23 @@
 import { Loading } from "@/components/Loading";
-import { Card, Field, inputStyle, linkButton, Modal, PageTitle, primaryButton } from "@/components/ui";
+import {
+  Avatar,
+  Badge,
+  Card,
+  dangerTone,
+  Field,
+  iconButton,
+  inputStyle,
+  Modal,
+  PageTitle,
+  primaryButton,
+  smallButton,
+} from "@/components/ui";
 import { UserRoles } from "@/types";
 import { send } from "@/utils/request";
 import { maskCpf } from "@/utils/sale";
+import { IdCard, KeyRound, Trash2, UserCog, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { twMerge } from "tailwind-merge";
 
 interface Member {
   login: string;
@@ -22,7 +36,8 @@ const roles = [
   { role: UserRoles.Sales, detail: "consulta, simula e reserva" },
 ];
 
-const rowButton = `${linkButton} min-h-11`;
+// No celular os três dividem a linha, sem ícone para caber
+const rowButton = `${smallButton} flex-1 sm:flex-none [&>svg]:hidden sm:[&>svg]:block`;
 
 export default function AdminTeam() {
   const [team, setTeam] = useState<Member[] | null>(null);
@@ -107,7 +122,7 @@ export default function AdminTeam() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold text-yellow1">Equipe</h1>
         <button type="button" className={primaryButton} onClick={() => open({ type: "create" })}>
-          Adicionar pessoa
+          <UserPlus size={18} /> Adicionar pessoa
         </button>
       </div>
 
@@ -117,33 +132,46 @@ export default function AdminTeam() {
           {team?.map((member) => (
             <li
               key={member.login}
-              className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3 last:border-0"
+              className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line py-4 first:pt-0 last:border-0 last:pb-0 lg:flex-nowrap"
             >
-              <span>
-                <b className="block">{member.name}</b>
-                <span className="text-sm text-gray-300">
-                  {member.role} · login {member.login}
-                  {member.mustChange && " · ainda com a senha provisória"}
-                </span>
-              </span>
-              <span className="flex flex-wrap gap-x-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <Avatar name={member.name} />
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <b className="font-semibold">{member.name}</b>
+                    <Badge tone={member.role === UserRoles.Admins ? "yellow" : "gray"}>{member.role}</Badge>
+                    {member.mustChange && <Badge tone="blue">Senha provisória</Badge>}
+                  </p>
+                  <p className="mt-0.5 break-words text-sm text-gray-300">
+                    Login: {member.login}
+                    {member.self && " (você)"}
+                  </p>
+                </div>
+              </div>
+              <div role="group" aria-label={`Ações de ${member.name}`} className="flex w-full shrink-0 gap-2 sm:w-auto">
                 {!member.self && (
                   <button type="button" className={rowButton} onClick={() => open({ type: "role", member })}>
-                    Trocar cargo
+                    <UserCog size={16} /> Cargo
                   </button>
                 )}
                 <button type="button" className={rowButton} onClick={() => open({ type: "cpf", member })}>
-                  CPF
+                  <IdCard size={16} /> CPF
                 </button>
                 <button type="button" className={rowButton} onClick={() => open({ type: "password", member })}>
-                  Nova senha
+                  <KeyRound size={16} /> Senha
                 </button>
                 {!member.self && (
-                  <button type="button" className={rowButton} onClick={() => open({ type: "remove", member })}>
-                    Remover
+                  <button
+                    type="button"
+                    aria-label={`Remover ${member.name}`}
+                    title="Remover"
+                    className={twMerge(iconButton, dangerTone)}
+                    onClick={() => open({ type: "remove", member })}
+                  >
+                    <Trash2 size={16} />
                   </button>
                 )}
-              </span>
+              </div>
             </li>
           ))}
         </ul>

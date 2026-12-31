@@ -6,9 +6,21 @@ import { cleanRules, ContractRules, isPaidOff, isValidRules } from "@/utils/cont
 import { paymentDateError } from "@/utils/payment";
 import { receiptOfPayments } from "@/utils/receipts";
 import { send } from "@/utils/request";
+import { Banknote, CircleX, FileDown, KeyRound, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Field, inputStyle, linkButton, Modal, money, primaryButton, secondaryButton } from "../ui";
+import { twMerge } from "tailwind-merge";
+import {
+  dangerTone,
+  Field,
+  iconButton,
+  inputStyle,
+  Modal,
+  money,
+  primaryButton,
+  secondaryButton,
+  smallButton,
+} from "../ui";
 import ContractRulesForm from "./ContractRulesForm";
 import ContractView from "./ContractView";
 import PaymentModal from "./PaymentModal";
@@ -16,9 +28,6 @@ import PaymentModal from "./PaymentModal";
 type Action =
   | { type: "pay" | "access" | "obs" | "rules" | "close" | "reopen" }
   | { type: "editPayment" | "removePayment" | "editReceipt" | "removeReceipt"; index: number };
-
-// Área de toque confortável no celular, para não apagar querendo editar
-const rowButton = `${linkButton} min-h-11 px-2`;
 
 const toIso = (date: string) => date.split("-").reverse().join("-");
 
@@ -48,13 +57,19 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
   const removing = action?.type === "removeReceipt" ? client.receipts[action.index] : undefined;
 
   const editButtons = (label: string, onEdit: () => void, onRemove?: () => void) => (
-    <span className="flex gap-2 text-sm">
-      <button type="button" className={rowButton} aria-label={`Editar ${label}`} onClick={onEdit}>
-        Editar
+    <span className="flex gap-2 py-1">
+      <button type="button" className={iconButton} aria-label={`Editar ${label}`} title="Editar" onClick={onEdit}>
+        <Pencil size={16} />
       </button>
       {onRemove && (
-        <button type="button" className={rowButton} aria-label={`Apagar ${label}`} onClick={onRemove}>
-          Apagar
+        <button
+          type="button"
+          className={twMerge(iconButton, dangerTone)}
+          aria-label={`Apagar ${label}`}
+          title="Apagar"
+          onClick={onRemove}
+        >
+          <Trash2 size={16} />
         </button>
       )}
     </span>
@@ -111,41 +126,48 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
         actions={
           isManager &&
           (client.status ? (
-            <div className="flex flex-wrap gap-3">
+            <div className="grid gap-3 sm:flex sm:flex-wrap">
               {!isPaidOff(client) && (
                 <button type="button" className={primaryButton} onClick={() => open({ type: "pay" })}>
-                  Registrar pagamento
+                  <Banknote size={18} /> Registrar pagamento
                 </button>
               )}
               <Link className={secondaryButton} href={`${PageSelector.AdminContract}?id=${client.id}`}>
-                Gerar contrato em PDF
+                <FileDown size={18} /> Gerar contrato em PDF
               </Link>
-              <button type="button" className={secondaryButton} onClick={() => open({ type: "close" })}>
-                Encerrar contrato
-              </button>
               <button type="button" className={secondaryButton} onClick={() => open({ type: "access" })}>
-                Cliente esqueceu a senha
+                <KeyRound size={18} /> Cliente esqueceu a senha
+              </button>
+              <button
+                type="button"
+                className={twMerge(secondaryButton, dangerTone)}
+                onClick={() => open({ type: "close" })}
+              >
+                <CircleX size={18} /> Encerrar contrato
               </button>
             </div>
           ) : (
             isAdmin && (
               <button type="button" className={`${secondaryButton} self-start`} onClick={() => open({ type: "reopen" })}>
-                Reativar contrato
+                <RotateCcw size={18} /> Reativar contrato
               </button>
             )
           ))
         }
         obsAction={
           isManager && (
-            <button type="button" className={`${linkButton} self-start`} onClick={() => open({ type: "obs" })}>
-              {client.obs ? "Editar observação" : "Adicionar observação"}
+            <button type="button" className={smallButton} onClick={() => open({ type: "obs" })}>
+              {client.obs ? <Pencil size={16} /> : <Plus size={16} />}
+              {client.obs ? "Editar" : "Adicionar"}
+              <span className="sr-only">observação</span>
             </button>
           )
         }
         rulesAction={
           isManager && (
-            <button type="button" className={`${linkButton} self-start`} onClick={() => open({ type: "rules" })}>
-              Editar regras
+            <button type="button" className={smallButton} onClick={() => open({ type: "rules" })}>
+              <Pencil size={16} /> Editar
+              <span className="sr-only">regras</span>
             </button>
           )
         }

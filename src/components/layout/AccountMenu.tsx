@@ -1,14 +1,15 @@
 import { useSession } from "@/context/SessionContext";
+import { ChevronDown, LogOut, LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useRef } from "react";
 import { twMerge } from "tailwind-merge";
 
-export const accountItem = "flex min-h-11 w-full items-center rounded-lg px-4 py-2 text-left font-bold hover:bg-paper";
+export const accountItem = "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left font-semibold hover:bg-white/10";
 
 // Tudo da conta num botão só, com o nome da pessoa
 interface AccountMenuInterface {
-  links: { href: string; label: string }[];
+  links: { href: string; label: string; icon: LucideIcon }[];
   className?: string; // posição da lista que se abre
 }
 
@@ -36,12 +37,10 @@ export default function AccountMenu({ links, className }: AccountMenuInterface) 
 
   return (
     <details ref={menu} className="group relative">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border border-gray-500 px-3 font-bold hover:border-yellow1 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border border-white/15 bg-raised px-3 font-semibold hover:border-white/30 hover:bg-raisedHover [&::-webkit-details-marker]:hidden">
         <span className="sr-only">Conta de</span>
         <span className="max-w-32 truncate">{firstName}</span>
-        <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-180">
-          <path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <ChevronDown size={16} className="shrink-0 transition-transform duration-200 group-open:rotate-180" />
       </summary>
       <div
         className={twMerge(
@@ -49,13 +48,13 @@ export default function AccountMenu({ links, className }: AccountMenuInterface) 
           className,
         )}
       >
-        {links.map(({ href, label }) => (
+        {links.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} className={accountItem}>
-            {label}
+            <Icon size={18} /> {label}
           </Link>
         ))}
         <button type="button" className={accountItem} onClick={signOut}>
-          Sair
+          <LogOut size={18} /> Sair
         </button>
       </div>
     </details>

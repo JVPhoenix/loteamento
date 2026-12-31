@@ -1,8 +1,20 @@
 import LoteSelect from "@/components/lotes/LoteSelect";
-import { Card, Check, Field, inputStyle, linkButton, money, MoneyInput, PageTitle, PhaseTabs, Row } from "@/components/ui";
+import {
+  Card,
+  Check,
+  Field,
+  iconButton,
+  inputStyle,
+  money,
+  MoneyInput,
+  PageTitle,
+  PhaseTabs,
+  Row,
+} from "@/components/ui";
 import { useLotesData } from "@/context/LotesDataContext";
 import { LotesStatus } from "@/types";
 import { installmentValue } from "@/utils/contract";
+import { X } from "lucide-react";
 import { useState } from "react";
 
 const MAX_PLAN = 60;
@@ -57,10 +69,12 @@ export default function AdminSimulations() {
               </span>
               <button
                 type="button"
-                className={linkButton}
+                aria-label={`Remover ${lote.label}`}
+                title="Remover"
+                className={iconButton}
                 onClick={() => setSelectedIds((ids) => ids.filter((id) => id !== lote.id))}
               >
-                Remover
+                <X size={16} />
               </button>
             </div>
           ))}

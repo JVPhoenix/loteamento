@@ -1,6 +1,6 @@
 {
   "name": "loteamento",
-  "version": "5.11.0",
+  "version": "5.12.0",
   "private": true,
   "description": "This is the website for one of my old presencial jobs in my born city (worked as Administrative Auxiliar).\r They don't paid me for develop the website, i made it in my free times, just to increment my portfolio and bring a little comodities\r in my day to day serving customers.",
   "homepage": "https://github.com/JVPhoenix/loteamento#readme",
@@ -32,6 +32,7 @@
     "autoprefixer": "10.4.14",
     "eslint": "^8.57.1",
     "eslint-config-next": "^15.5.21",
+    "lucide-react": "^1.98.0",
     "next": "^15.5.14",
     "pdf-lib": "^1.17.1",
     "postcss": "^8.5.10",

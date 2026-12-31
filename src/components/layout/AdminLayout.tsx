@@ -3,28 +3,35 @@ import { useExpensesData } from "@/context/ExpensesDataContext";
 import { useLotesData } from "@/context/LotesDataContext";
 import { useSession } from "@/context/SessionContext";
 import { PageSelector } from "@/types";
+import { Calculator, CirclePlus, FileText, House, LayoutDashboard, Map, Receipt, ShieldCheck, User, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { PropsWithChildren, useEffect } from "react";
 import { twMerge } from "tailwind-merge";
 import { SplashScreen } from "../Loading";
-import { linkButton } from "../ui";
+import { secondaryButton } from "../ui";
 import AccountMenu from "./AccountMenu";
 import { Credits } from "./Credits";
 
 const pages = [
-  { href: PageSelector.Home, label: "Início" }, // página inicial do site
-  { href: PageSelector.Admin, label: "Dashboard" },
-  { href: PageSelector.AdminClients, label: "Clientes" },
-  { href: PageSelector.AdminLotes, label: "Lotes" },
-  { href: PageSelector.AdminSale, label: "Nova venda", managersOnly: true },
-  { href: PageSelector.AdminContract, label: "Gerar contrato", managersOnly: true, hidden: true }, // aberta pelo cliente
-  { href: PageSelector.AdminExpenses, label: "Custos", managersOnly: true },
-  { href: PageSelector.AdminSimulations, label: "Simulações" },
-  { href: PageSelector.AdminProfile, label: "Meu perfil", hidden: true }, // aberta pelo nome, no topo
-  { href: PageSelector.AdminTeam, label: "Equipe", adminsOnly: true },
+  { href: PageSelector.Home, label: "Início", icon: House }, // página inicial do site
+  { href: PageSelector.Admin, label: "Dashboard", icon: LayoutDashboard },
+  { href: PageSelector.AdminClients, label: "Clientes", icon: Users },
+  { href: PageSelector.AdminLotes, label: "Lotes", icon: Map },
+  { href: PageSelector.AdminSale, label: "Nova venda", icon: CirclePlus, managersOnly: true },
+  { href: PageSelector.AdminContract, label: "Gerar contrato", icon: FileText, managersOnly: true, hidden: true }, // aberta pelo cliente
+  { href: PageSelector.AdminExpenses, label: "Custos", icon: Receipt, managersOnly: true },
+  { href: PageSelector.AdminSimulations, label: "Simulações", icon: Calculator },
+  { href: PageSelector.AdminProfile, label: "Meu perfil", icon: User, hidden: true }, // aberta pelo nome, no topo
+  { href: PageSelector.AdminTeam, label: "Equipe", icon: ShieldCheck, adminsOnly: true },
 ];
+
+// No celular o menu rola de lado: a tela aberta fica à vista
+const showInMenu = (link: HTMLAnchorElement | null) => {
+  const nav = link?.parentElement;
+  if (nav) nav.scrollLeft = link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2;
+};
 
 export default function AdminLayout({ children }: PropsWithChildren) {
   const { loading, user, isStaff, isManager, isAdmin } = useSession();
@@ -46,8 +53,8 @@ export default function AdminLayout({ children }: PropsWithChildren) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper p-6 text-white">
         <h1 className="text-2xl font-bold">Você não tem permissão para ver esta página</h1>
-        <Link className={linkButton} href={PageSelector.Home}>
-          Ir para o site
+        <Link className={secondaryButton} href={PageSelector.Home}>
+          <House size={18} /> Ir para o site
         </Link>
       </div>
     );
@@ -70,23 +77,24 @@ export default function AdminLayout({ children }: PropsWithChildren) {
           <AccountMenu
             className="lg:left-0 lg:right-auto"
             links={[
-              { href: PageSelector.AdminProfile, label: "Meu perfil" },
-              { href: PageSelector.ClientArea, label: "Meus contratos" },
+              { href: PageSelector.AdminProfile, label: "Meu perfil", icon: User },
+              { href: PageSelector.ClientArea, label: "Meus contratos", icon: FileText },
             ]}
           />
         </div>
-        <nav className="flex overflow-x-auto px-2 lg:mt-4 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-1 lg:overflow-y-auto">
-          {menu.filter((page) => !page.hidden).map(({ href, label }) => (
+        <nav className="flex gap-1 overflow-x-auto px-2 pb-2 lg:mt-4 lg:pb-0 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-1 lg:overflow-y-auto">
+          {menu.filter((page) => !page.hidden).map(({ href, label, icon: Icon }) => (
               <Link
                 key={href}
                 href={href}
+                ref={pathname === href ? showInMenu : undefined}
                 aria-current={pathname === href ? "page" : undefined}
                 className={twMerge(
-                  "shrink-0 rounded-t-lg px-4 py-3 font-bold hover:text-yellow1 lg:rounded-lg",
-                  pathname === href && "bg-yellow1 text-black1 hover:text-black1",
+                  "flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-3 font-semibold text-gray-300 hover:bg-white/10 hover:text-white",
+                  pathname === href && "bg-yellow1/15 text-yellow1 hover:bg-yellow1/15 hover:text-yellow1",
                 )}
               >
-                {label}
+                <Icon size={18} className="shrink-0" /> {label}
               </Link>
             ))}
         </nav>
