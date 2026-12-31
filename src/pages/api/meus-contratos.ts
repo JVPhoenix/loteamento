@@ -3,6 +3,13 @@ import { db } from "@/server/db";
 import { RequestError } from "@/server/errors";
 import { handler } from "@/server/handler";
 import { digits } from "@/utils/login";
+import type { Clients } from "@prisma/client";
+
+// A observação e quem registrou cada pagamento são só para a equipe
+const forClient = ({ obs, receipts, ...contract }: Clients) => ({
+  ...contract,
+  receipts: receipts.map(({ registeredBy, ...receipt }) => receipt),
+});
 
 export default handler({
   GET: async (req) => {
@@ -12,6 +19,7 @@ export default handler({
     if (!/^\d{11}$/.test(user.login)) return [];
     const contracts = await db.clients.findMany({ where: { cpf: clientCpf(user.login) } });
     // Dois clientes podem estar com o mesmo CPF por erro de digitação
-    return user.birth ? contracts.filter(({ birth }) => digits(birth) === user.birth) : contracts;
+    const own = user.birth ? contracts.filter(({ birth }) => digits(birth) === user.birth) : contracts;
+    return own.map(forClient);
   },
 });

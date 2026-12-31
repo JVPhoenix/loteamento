@@ -392,7 +392,7 @@ export default function NewSale() {
                   onChange={(e) => change({ digitalContract: e.target.value })}
                 />
               </Field>
-              <Field label="Observação" error={shown.obs}>
+              <Field label="Observação (só a equipe vê)" error={shown.obs}>
                 <textarea
                   className={inputStyle}
                   rows={2}

@@ -92,8 +92,9 @@ export default function ContractView(props: ContractViewInterface) {
         {actions}
       </Card>
 
+      {/* O servidor não manda a observação para o cliente */}
       {(client.obs || obsAction) && (
-        <Card title="Observação">
+        <Card title="Observação (só a equipe vê)">
           <p className="whitespace-pre-wrap">{client.obs || "Nenhuma."}</p>
           {obsAction}
         </Card>
