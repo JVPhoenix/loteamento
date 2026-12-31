@@ -116,7 +116,7 @@ export default function Home() {
         <HeroPhotos />
         <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-10 md:px-6 md:pt-16">
           <h1 className="max-w-2xl text-4xl font-bold leading-tight md:text-6xl">
-            Seu lote em Cocal, pronto para construir
+            Seu lote em Cocal, pronto para construir!
           </h1>
           <p className="mt-4 max-w-xl text-lg md:text-xl">
             Às margens da PI-309, em frente ao Parque Aquático Vale Encantado. Entrada de 10% e parcelas em até 60 vezes.
