@@ -1,13 +1,50 @@
-import { Card, linkButton, money, PageTitle } from "@/components/ui";
+import { Column, ColumnChart } from "@/components/dashboard/ColumnChart";
+import { OverdueByAge } from "@/components/dashboard/OverdueByAge";
+import { Card, Field, inputStyle, linkButton, money, PageTitle } from "@/components/ui";
 import { useClientsData } from "@/context/ClientsDataContext";
 import { useLotesData } from "@/context/LotesDataContext";
 import { ClientsDataInterface, LotesStatus, PageSelector } from "@/types";
 import { clientStatus } from "@/utils/client";
-import { nextInstallment, overdueAmount, overdueInstallments } from "@/utils/contract";
+import { debtBalance, nextInstallment, overdueAmount, overdueInstallments } from "@/utils/contract";
+import { addMonths, monthlyTotals, monthOf, overdueByAge, PeriodTotals, sumOf, yearlyTotals } from "@/utils/dashboard";
 import Link from "next/link";
-import { ReactNode } from "react";
+import { ReactNode, useMemo, useState } from "react";
 
 const UPCOMING_DAYS = 15;
+const LAST_12 = "12";
+const ALL_YEARS = "anos";
+
+const received = [
+  { label: "Parcelas", color: "bg-chartBlue" },
+  { label: "Entradas e à vista", color: "bg-chartOrange" },
+];
+const byDueDate = [
+  { label: "Pagas", color: "bg-chartBlue" },
+  { label: "Em aberto", color: "bg-chartRed" },
+];
+const forecast = [{ label: "A receber", color: "bg-chartBlue" }];
+
+const monthName = (month: string, options: Intl.DateTimeFormatOptions) =>
+  new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1).toLocaleDateString("pt-BR", options);
+
+const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
+
+// Colunas de meses ("aaaa-mm") ou de anos ("aaaa")
+const toColumns = (list: PeriodTotals[], values: (item: PeriodTotals) => number[]): Column[] =>
+  list.map((item, i) => {
+    const { period } = item;
+    if (period.length === 4) return { label: period, title: period, values: values(item) };
+    return {
+      label: monthName(period, { month: "short" }).replace(".", ""),
+      short: monthName(period, { month: "narrow" }),
+      sublabel: i === 0 || period.endsWith("-01") ? period.slice(0, 4) : undefined,
+      title: capitalize(monthName(period, { month: "long", year: "numeric" })),
+      values: values(item),
+    };
+  });
+
+const percent = (part: number, whole: number) =>
+  (whole ? part / whole : 0).toLocaleString("pt-BR", { style: "percent", maximumFractionDigits: 1 });
 
 const Item = ({ href, title, detail, value }: { href: string; title: string; detail: string; value?: string }) => (
   <li className="border-b border-line last:border-0">
@@ -29,6 +66,8 @@ const clientLink = (client: ClientsDataInterface) => `${PageSelector.AdminClient
 export default function AdminHome() {
   const { clientsData, failed } = useClientsData();
   const { lotesData } = useLotesData();
+  const [range, setRange] = useState(LAST_12);
+  const months = useMemo(() => monthlyTotals(clientsData ?? []), [clientsData]);
 
   if (!clientsData || !lotesData) {
     return (
@@ -60,10 +99,44 @@ export default function AdminHome() {
     .filter((lote) => lote.situation === LotesStatus.Blocked)
     .sort((a, b) => (a.reservedDate ?? "").localeCompare(b.reservedDate ?? ""));
 
-  const totals = [
-    { label: "Total atrasado", value: money(overdue.reduce((total, { amount }) => total + amount, 0)) },
-    { label: "Clientes atrasados", value: overdue.length },
+  const thisMonth = monthOf(new Date());
+  const past = months.filter(({ period }) => period <= thisMonth);
+  const future = months.filter(({ period }) => period > thisMonth && period <= addMonths(thisMonth, 12));
+  const years = [...new Set(past.map(({ period }) => period.slice(0, 4)))].reverse();
+  const shown =
+    range === LAST_12 ? past.slice(-12) : range === ALL_YEARS ? yearlyTotals(past) : past.filter(({ period }) => period.startsWith(range));
+
+  const [previous, current] = [addMonths(thisMonth, -1), thisMonth].map((month) =>
+    past.filter(({ period }) => period === month),
+  );
+  const nameOf = (month: string) => monthName(month, { month: "long" });
+  const totalOverdue = overdue.reduce((total, { amount }) => total + amount, 0);
+  const debt = withStatus
+    .filter(({ status }) => status === "atrasado" || status === "regular")
+    .reduce((total, { client }) => total + debtBalance(client), 0);
+
+  const amounts = [
+    {
+      label: `Recebido em ${nameOf(thisMonth)}`,
+      value: sumOf(current, "installments", "entrances"),
+      detail: `Em ${nameOf(previous[0]?.period ?? addMonths(thisMonth, -1))}: ${money(sumOf(previous, "installments", "entrances"))}`,
+    },
+    {
+      label: `Ainda vence em ${nameOf(thisMonth)}`,
+      value: sumOf(current, "upcoming"),
+      detail: "Parcelas que faltam vencer até o fim do mês",
+    },
+    {
+      label: "Total atrasado",
+      value: totalOverdue,
+      detail: `${percent(totalOverdue, sumOf(past, "paid", "open"))} de tudo o que já venceu`,
+    },
+    { label: "Saldo devedor dos contratos", value: debt, detail: "Tudo o que falta pagar, sem os reajustes futuros" },
+  ];
+  const counts = [
     { label: "Clientes em dia", value: count("regular") },
+    { label: "Clientes atrasados", value: overdue.length },
+    { label: "Contratos quitados", value: count("quitado") },
     { label: "Lotes livres", value: lotesData.filter((lote) => lote.situation === LotesStatus.Free).length },
   ];
 
@@ -72,14 +145,89 @@ export default function AdminHome() {
       <PageTitle>Dashboard</PageTitle>
       <h1 className="text-3xl font-bold text-yellow1">Dashboard</h1>
 
-      <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {totals.map(({ label, value }) => (
-          <div key={label} className="flex flex-col-reverse justify-end rounded-xl border border-line bg-surface p-4">
+      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {amounts.map(({ label, value, detail }) => (
+          <div key={label} className="rounded-xl border border-line bg-surface p-4">
             <dt className="text-sm text-gray-300">{label}</dt>
-            <dd className="text-xl font-bold md:text-2xl">{value}</dd>
+            <dd className="mt-1 text-2xl font-bold">{money(value)}</dd>
+            <dd className="mt-1 text-sm text-gray-300">{detail}</dd>
           </div>
         ))}
       </dl>
+      <dl className="grid grid-cols-2 gap-x-6 rounded-xl border border-line bg-surface px-4 py-2 xl:grid-cols-4">
+        {counts.map(({ label, value }) => (
+          <div key={label} className="flex items-baseline justify-between gap-3 py-2">
+            <dt className="text-sm text-gray-300">{label}</dt>
+            <dd className="text-xl font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-4 w-full sm:w-64">
+        <Field label="Período dos gráficos">
+          <select className={inputStyle} value={range} onChange={(e) => setRange(e.target.value)}>
+            <option value={LAST_12}>Últimos 12 meses</option>
+            {years.map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+            <option value={ALL_YEARS}>Todos os anos</option>
+          </select>
+        </Field>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Card title="Quanto entrou">
+          <p className="text-sm text-gray-300">
+            No período: <b className="text-white">{money(sumOf(shown, "installments", "entrances"))}</b>. Média:{" "}
+            <b className="text-white">{money(sumOf(shown, "installments", "entrances") / (shown.length || 1))}</b> por{" "}
+            {range === ALL_YEARS ? "ano" : "mês"}.
+          </p>
+          <ColumnChart
+            key={range}
+            name="Quanto entrou"
+            series={received}
+            columns={toColumns(shown, (item) => [item.installments, item.entrances])}
+          />
+          <p className="text-sm text-gray-300">
+            Nos pagamentos lançados só com a data, vale o valor da parcela no contrato. As entradas contam no mês da
+            data-base.
+          </p>
+        </Card>
+
+        <Card title="Pago e em aberto, pelo vencimento">
+          <p className="text-sm text-gray-300">
+            Do que venceu no período, <b className="text-white">{money(sumOf(shown, "open"))}</b> ainda não foi pago (
+            {percent(sumOf(shown, "open"), sumOf(shown, "paid", "open"))}).
+          </p>
+          <ColumnChart
+            key={range}
+            name="Pago e em aberto, pelo vencimento"
+            series={byDueDate}
+            columns={toColumns(shown, (item) => [item.paid, item.open])}
+          />
+          <p className="text-sm text-gray-300">Não inclui os contratos encerrados.</p>
+        </Card>
+
+        <Card title="Previsão dos próximos 12 meses">
+          <p className="text-sm text-gray-300">
+            Se todos pagarem em dia: <b className="text-white">{money(sumOf(future, "upcoming"))}</b>, já com os
+            reajustes.
+          </p>
+          <ColumnChart
+            name="Previsão dos próximos 12 meses"
+            series={forecast}
+            columns={toColumns(future, (item) => [item.upcoming])}
+            initial={0}
+          />
+        </Card>
+
+        <Card title="Há quanto tempo estão atrasados">
+          <p className="text-sm text-gray-300">Pela parcela mais antiga em aberto de cada contrato.</p>
+          <OverdueByAge groups={overdueByAge(overdue)} />
+        </Card>
+      </div>
 
       <div className="grid items-start gap-4 xl:grid-cols-3">
         <Card title="Atrasados">

@@ -11,6 +11,10 @@ module.exports = {
         paper: "#2b2b2b",
         surface: "#1c1c1c",
         line: "#454545",
+        // Gráficos: cores conferidas para daltonismo e contraste no fundo "surface"
+        chartBlue: "#338ced",
+        chartOrange: "#e76624",
+        chartRed: "#eb6263",
       },
     },
   },
