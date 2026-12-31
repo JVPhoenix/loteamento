@@ -40,6 +40,20 @@ export const maskPhone = (value: string) =>
 
 export const maskContractNumber = (value: string) => digits(value, 10).replace(/(^\d{6})(\d)/, "$1-$2");
 
+// Ano e mês de lançamento de cada etapa, que abrem o número do contrato
+const contractPrefix = { 1: "202208", 2: "202309" };
+const PLACEHOLDER = 9999; // número provisório, fora da sequência
+
+// O maior número da etapa mais um. Conta também os contratos encerrados.
+export function nextContractNumber(phase: 1 | 2, used: string[]): string {
+  const prefix = contractPrefix[phase];
+  const numbers = used
+    .filter((number) => number.startsWith(`${prefix}-`))
+    .map((number) => parseInt(number.slice(prefix.length + 1), 10)) // "0001.2" conta como 1
+    .filter((number) => number < PLACEHOLDER);
+  return `${prefix}-${String(Math.max(0, ...numbers) + 1).padStart(4, "0")}`;
+}
+
 const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 const isAmount = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value > 0;
 const matches = (value: unknown, format: RegExp) => typeof value === "string" && format.test(value);

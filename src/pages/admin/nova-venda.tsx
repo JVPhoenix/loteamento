@@ -31,7 +31,7 @@ import {
   isValidRules,
   startDateFromFirstInstallment,
 } from "@/utils/contract";
-import { maskContractNumber, maskCpf, maskPhone, Sale, saleErrors, SaleErrors } from "@/utils/sale";
+import { maskContractNumber, maskCpf, maskPhone, nextContractNumber, Sale, saleErrors, SaleErrors } from "@/utils/sale";
 import { send } from "@/utils/request";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -45,7 +45,7 @@ const emptyForm = {
   birth: "",
   phone: "",
   address: "",
-  contractNumber: "",
+  contractNumber: null as string | null, // null: o próximo da etapa
   plan: null as number | null,
   firstInstallment: "",
   customPrice: false,
@@ -115,6 +115,10 @@ export default function NewSale() {
   const startDate = form.firstInstallment ? startDateFromFirstInstallment(form.firstInstallment) : "";
   const dueDate = (number: number) => installmentDueDate({ startDate, rules }, number).toLocaleDateString("pt-BR");
 
+  const contractNumber =
+    form.contractNumber ??
+    (clientsData ? nextContractNumber(phase, clientsData.map((client) => client.contractNumber)) : "");
+
   const sale: Sale = {
     loteIds: selected.map((lote) => lote.id),
     client: {
@@ -123,7 +127,7 @@ export default function NewSale() {
       birth: form.birth.split("-").reverse().join("-"),
       phone: form.phone,
       address: form.address,
-      contractNumber: form.contractNumber,
+      contractNumber,
       plan: form.plan ?? NaN,
       startDate,
       price: form.customPrice ? form.price : undefined,
@@ -136,7 +140,7 @@ export default function NewSale() {
   };
 
   const errors: SaleErrors = saleErrors(sale);
-  if (!errors.contractNumber && clientsData?.some((client) => client.contractNumber === form.contractNumber)) {
+  if (!errors.contractNumber && clientsData?.some((client) => client.contractNumber === contractNumber)) {
     errors.contractNumber = "Já existe um contrato com este número";
   }
   if (!errors.entrance && plan > 0 && price > 0 && financed <= 0) {
@@ -167,7 +171,7 @@ export default function NewSale() {
     setDone({
       name: form.name,
       lotes: selected.map((lote) => lote.label).join(", "),
-      contractNumber: form.contractNumber,
+      contractNumber,
     });
     setSelectedIds([]);
     setForm(emptyForm);
@@ -292,12 +296,12 @@ export default function NewSale() {
                     onChange={(e) => change({ phone: maskPhone(e.target.value) })}
                   />
                 </Field>
-                <Field label="Número do contrato" error={shown.contractNumber}>
+                <Field label="Número do contrato (automático)" error={shown.contractNumber}>
                   <input
                     className={inputStyle}
                     inputMode="numeric"
                     placeholder="000000-0000"
-                    value={form.contractNumber}
+                    value={contractNumber}
                     onChange={(e) => change({ contractNumber: maskContractNumber(e.target.value) })}
                   />
                 </Field>
@@ -448,7 +452,7 @@ export default function NewSale() {
           <Row label="Etapa">{phase}ª</Row>
           <Row label="Cliente">{form.name}</Row>
           <Row label="CPF">{form.cpf}</Row>
-          <Row label="Contrato">{form.contractNumber}</Row>
+          <Row label="Contrato">{contractNumber}</Row>
           {plan > 0 ? (
             <>
               <Row label="Entrada">{money(entrance)}</Row>

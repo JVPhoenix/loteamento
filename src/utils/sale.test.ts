@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { maskContractNumber, maskCpf, maskPhone, saleBody, saleErrors, type Sale } from "./sale.ts";
+import { maskContractNumber, maskCpf, maskPhone, nextContractNumber, saleBody, saleErrors, type Sale } from "./sale.ts";
 
 const sale = (client = {}, loteIds: string[] = ["a"]): Sale => ({
   loteIds,
@@ -63,4 +63,11 @@ test("envia só o que a API conhece", () => {
   assert.equal(client.entrance, 500);
   assert.equal(saleBody(sale({ plan: 0, entrance: 500 })).client.entrance, null);
   assert.equal(saleBody(sale({ rules: { interval: 6 } })).client.standard, false);
+});
+
+test("próximo número de contrato de cada etapa", () => {
+  const used = ["202208-0091", "202208-0092", "202309-0001.2", "202309-0059", "202309-0007", "202309-9999", "202409-0029", "000000-0000"];
+  assert.equal(nextContractNumber(1, used), "202208-0093");
+  assert.equal(nextContractNumber(2, used), "202309-0060");
+  assert.equal(nextContractNumber(2, []), "202309-0001");
 });
