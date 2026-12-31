@@ -2,17 +2,27 @@ import { useClientsData } from "@/context/ClientsDataContext";
 import { ClientsDataInterface } from "@/types";
 import { applyPayment, overdueAmount, paidInstallments, paymentDue } from "@/utils/contract";
 import { parseDate, paymentError } from "@/utils/payment";
+import { beforeReceipt } from "@/utils/receipts";
 import { useState } from "react";
 import { Field, inputStyle, Modal, money, MoneyInput, Row } from "../ui";
 
 const today = () => new Date().toLocaleDateString("pt-BR").replaceAll("/", "-");
 const flip = (date: string) => date.split("-").reverse().join("-");
 
-export default function PaymentModal({ client, onClose }: { client: ClientsDataInterface; onClose: () => void }) {
+interface PaymentModalInterface {
+  client: ClientsDataInterface;
+  receipt?: number; // posição do recebimento a corrigir. Sem ela, registra um novo.
+  onClose: () => void;
+}
+
+export default function PaymentModal({ client: current, receipt, onClose }: PaymentModalInterface) {
   const { sendPayment } = useClientsData();
-  const [date, setDate] = useState(today);
-  const [amount, setAmount] = useState(() => paymentDue(client));
-  const [fee, setFee] = useState(0);
+  const editing = receipt === undefined ? undefined : current.receipts[receipt];
+  // A conta é feita sobre o contrato como era antes do recebimento
+  const client = (receipt !== undefined && beforeReceipt(current, receipt)) || current;
+  const [date, setDate] = useState(() => editing?.date ?? today());
+  const [amount, setAmount] = useState(() => editing?.amount ?? paymentDue(client));
+  const [fee, setFee] = useState(editing?.fee ?? 0);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
 
@@ -26,7 +36,12 @@ export default function PaymentModal({ client, onClose }: { client: ClientsDataI
   const confirm = async () => {
     if (error) return setFailure(error);
     setBusy(true);
-    const problem = await sendPayment("POST", { id: client.id, receipts: client.receipts.length, ...payment });
+    const problem = await sendPayment(editing ? "PUT" : "POST", {
+      id: current.id,
+      receipts: current.receipts.length,
+      index: receipt,
+      ...payment,
+    });
     setBusy(false);
     setFailure(problem);
     if (!problem) onClose();
@@ -34,15 +49,15 @@ export default function PaymentModal({ client, onClose }: { client: ClientsDataI
 
   return (
     <Modal
-      title="Registrar pagamento"
-      confirmLabel="Registrar"
+      title={editing ? "Corrigir pagamento" : "Registrar pagamento"}
+      confirmLabel={editing ? "Salvar" : "Registrar"}
       onConfirm={confirm}
       onClose={onClose}
       busy={busy}
       error={failure}
     >
       <div className="flex flex-col gap-4">
-        {overdue > 0 && <p>Total atrasado: {money(overdue)}</p>}
+        {!editing && overdue > 0 && <p>Total atrasado: {money(overdue)}</p>}
         <Field label="Data do pagamento">
           <input
             type="date"

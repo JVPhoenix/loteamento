@@ -1,7 +1,6 @@
-import { applyPayment, cleanRules } from "@/utils/contract";
-import { paymentListToSave } from "@/utils/client";
-import { parseDate, type Payment } from "@/utils/payment";
-import type { Clients, Prisma } from "@prisma/client";
+import type { Payment } from "@/utils/payment";
+import { addReceipt, changeReceipt, type PaidContract } from "@/utils/receipts";
+import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { ConflictError, RequestError } from "./errors";
 
@@ -16,50 +15,22 @@ async function findContract(tx: Prisma.TransactionClient, id: string, receipts: 
   return client;
 }
 
-const withBalance = (rules: Clients["rules"], balance: number) =>
-  cleanRules({ ...rules, balance: Math.round(balance * 100) / 100 || null });
+const save = (tx: Prisma.TransactionClient, id: string, { paymentList, rules, receipts }: PaidContract) =>
+  tx.clients.update({ where: { id }, data: { paymentList, rules: rules ?? null, receipts: { set: receipts } } });
 
 export function registerPayment(id: string, receipts: number, payment: Payment, registeredBy: string) {
-  const { date, amount, fee } = payment;
-  return db.$transaction(async (tx) => {
-    const client = await findContract(tx, id, receipts);
-    const before = client.rules?.balance ?? 0;
-    const { installments, balance } = applyPayment(client, amount, parseDate(date));
-
-    return tx.clients.update({
-      where: { id },
-      data: {
-        paymentList: paymentListToSave([...client.paymentList, ...Array<string>(installments).fill(date)]),
-        rules: withBalance(client.rules, balance),
-        receipts: {
-          push: { date, amount, fee, installments, balanceChange: balance - before, registeredBy },
-        },
-      },
-    });
-  });
+  return db.$transaction(async (tx) =>
+    save(tx, id, addReceipt(await findContract(tx, id, receipts), payment, registeredBy)),
+  );
 }
 
-// Desfaz só o último recebimento, porque os seguintes foram calculados a partir dele
-export function undoPayment(id: string, receipts: number) {
+// Corrige um recebimento, ou apaga quando não há "payment"
+export function changePayment(id: string, receipts: number, index: number, payment?: Payment) {
   return db.$transaction(async (tx) => {
     const client = await findContract(tx, id, receipts);
-    const last = client.receipts.at(-1);
-    if (!last) throw new ConflictError("Este contrato não tem recebimento para desfazer");
-
-    const paymentList = [...client.paymentList];
-    for (let i = 0; i < last.installments; i++) {
-      const index = paymentList.lastIndexOf(last.date);
-      if (index < 0) throw new ConflictError("As parcelas deste recebimento foram alteradas. Corrija a lista à mão.");
-      paymentList.splice(index, 1);
-    }
-
-    return tx.clients.update({
-      where: { id },
-      data: {
-        paymentList: paymentListToSave(paymentList),
-        rules: withBalance(client.rules, (client.rules?.balance ?? 0) - last.balanceChange),
-        receipts: { set: client.receipts.slice(0, -1) },
-      },
-    });
+    if (!client.receipts[index]) throw new RequestError(404, "Recebimento não encontrado");
+    const changed = changeReceipt(client, index, payment);
+    if (!changed) throw new ConflictError("As parcelas deste recebimento foram alteradas. Corrija a lista à mão.");
+    return save(tx, id, changed);
   });
 }

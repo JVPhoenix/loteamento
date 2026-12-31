@@ -12,7 +12,7 @@ interface ClientsDataContextType {
   failed: boolean;
   reloadClients: () => Promise<void>;
   saveClient: (change: ClientChange) => Promise<string>;
-  sendPayment: (method: "POST" | "DELETE", body: unknown) => Promise<string>;
+  sendPayment: (method: "POST" | "PUT" | "DELETE", body: unknown) => Promise<string>;
 }
 
 const ClientsDataContext = createContext<ClientsDataContextType>({
@@ -69,8 +69,8 @@ export function ClientsDataContextProvider({ children }: PropsWithChildren) {
     return error;
   };
 
-  // Registra um recebimento ou desfaz o último
-  const sendPayment = async (method: "POST" | "DELETE", body: unknown) => {
+  // Registra, corrige ou apaga um recebimento
+  const sendPayment = async (method: "POST" | "PUT" | "DELETE", body: unknown) => {
     const error = await send("/api/pagamentos", method, body);
     await reloadClients();
     return error;

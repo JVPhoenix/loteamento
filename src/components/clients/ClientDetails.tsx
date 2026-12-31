@@ -3,6 +3,7 @@ import { useSession } from "@/context/SessionContext";
 import { ClientsDataInterface, PageSelector } from "@/types";
 import { paymentListToSave, sortPayments } from "@/utils/client";
 import { cleanRules, ContractRules, isPaidOff, isValidRules } from "@/utils/contract";
+import { receiptOfPayments } from "@/utils/receipts";
 import { send } from "@/utils/request";
 import Link from "next/link";
 import { useState } from "react";
@@ -12,8 +13,8 @@ import ContractView from "./ContractView";
 import PaymentModal from "./PaymentModal";
 
 type Action =
-  | { type: "pay" | "undo" | "access" | "obs" | "rules" | "close" | "reopen" }
-  | { type: "editPayment" | "removePayment"; index: number };
+  | { type: "pay" | "access" | "obs" | "rules" | "close" | "reopen" }
+  | { type: "editPayment" | "removePayment" | "editReceipt" | "removeReceipt"; index: number };
 
 const toIso = (date: string) => date.split("-").reverse().join("-");
 
@@ -38,9 +39,30 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
     setAction(next);
   };
 
-  const lastReceipt = client.receipts.at(-1);
-  // Parcelas de um recebimento só mudam desfazendo o recebimento
-  const fromReceipt = (date: string) => client.receipts.some((receipt) => receipt.installments && receipt.date === date);
+  // Parcela que veio de um recebimento com valor é corrigida pelo recebimento, que refaz a conta
+  const owners = receiptOfPayments(payments, client.receipts);
+  const removing = action?.type === "removeReceipt" ? client.receipts[action.index] : undefined;
+
+  const editButtons = (label: string, onEdit: () => void, onRemove?: () => void) => (
+    <span className="flex gap-3 text-sm">
+      <button type="button" className={linkButton} aria-label={`Editar ${label}`} onClick={onEdit}>
+        Editar
+      </button>
+      {onRemove && (
+        <button type="button" className={linkButton} aria-label={`Apagar ${label}`} onClick={onRemove}>
+          Apagar
+        </button>
+      )}
+    </span>
+  );
+  const receiptButtons = (index: number, label: string) =>
+    isManager &&
+    client.status &&
+    editButtons(
+      label,
+      () => open({ type: "editReceipt", index }),
+      () => open({ type: "removeReceipt", index }),
+    );
 
   const run = async (request: () => Promise<string>) => {
     setBusy(true);
@@ -119,51 +141,43 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
             </button>
           )
         }
-        receiptAction={
-          isManager &&
-          client.status && (
-            <button type="button" className={`${linkButton} self-start`} onClick={() => open({ type: "undo" })}>
-              Desfazer o último recebimento
-            </button>
-          )
+        receiptAction={(index) =>
+          receiptButtons(index, `o recebimento de ${client.receipts[index].date.replaceAll("-", "/")}`)
         }
-        paymentAction={(index) =>
-          isManager &&
-          !fromReceipt(payments[index]) && (
-            <span className="flex gap-3 text-sm">
-              <button
-                type="button"
-                className={linkButton}
-                aria-label={`Editar a data da ${index + 1}ª parcela`}
-                onClick={() => open({ type: "editPayment", index })}
-              >
-                Editar
-              </button>
-              {isAdmin && (
-                <button
-                  type="button"
-                  className={linkButton}
-                  aria-label={`Apagar o pagamento da ${index + 1}ª parcela`}
-                  onClick={() => open({ type: "removePayment", index })}
-                >
-                  Apagar
-                </button>
-              )}
-            </span>
-          )
-        }
+        paymentAction={(index) => {
+          const receipt = owners[index];
+          if (receipt !== undefined) return receiptButtons(receipt, `o pagamento da ${index + 1}ª parcela`);
+          return (
+            isManager &&
+            editButtons(
+              `o pagamento da ${index + 1}ª parcela`,
+              () => open({ type: "editPayment", index }),
+              isAdmin ? () => open({ type: "removePayment", index }) : undefined,
+            )
+          );
+        }}
       />
 
       {action?.type === "pay" && <PaymentModal client={client} onClose={() => setAction(null)} />}
-      {action?.type === "undo" &&
-        lastReceipt &&
+      {action?.type === "editReceipt" && (
+        <PaymentModal client={client} receipt={action.index} onClose={() => setAction(null)} />
+      )}
+      {action?.type === "removeReceipt" &&
+        removing &&
         modal(
-          "Desfazer este recebimento?",
-          "Desfazer",
-          () => run(() => sendPayment("DELETE", { id: client.id, receipts: client.receipts.length })),
+          "Apagar este pagamento?",
+          "Apagar",
+          () =>
+            run(() =>
+              sendPayment("DELETE", { id: client.id, receipts: client.receipts.length, index: action.index }),
+            ),
           <p>
-            O recebimento de {money(lastReceipt.amount)} em {lastReceipt.date.replaceAll("-", "/")} é apagado, as
-            parcelas dele voltam a ficar em aberto e o saldo volta ao que era.
+            O recebimento de {money(removing.amount)} em {removing.date.replaceAll("-", "/")} é apagado
+            {removing.installments > 1
+              ? `, e as ${removing.installments} parcelas dele voltam a ficar em aberto.`
+              : removing.installments
+              ? ", e a parcela dele volta a ficar em aberto."
+              : ", e o valor sai do saldo do contrato."}
           </p>,
           true,
         )}

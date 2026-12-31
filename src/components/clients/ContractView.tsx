@@ -42,7 +42,7 @@ interface ContractViewInterface {
   obsAction?: ReactNode;
   rulesAction?: ReactNode;
   paymentAction?: (index: number) => ReactNode;
-  receiptAction?: ReactNode;
+  receiptAction?: (index: number) => ReactNode;
 }
 
 // O contrato completo, igual para o cliente e para o painel
@@ -162,12 +162,14 @@ export default function ContractView(props: ContractViewInterface) {
                     {receipt.installments === 1 ? "1 parcela" : `${receipt.installments} parcelas`}
                     {receipt.fee > 0 && ` · mais ${money(receipt.fee)} de multa e juros`}
                   </span>
-                  <b>{money(receipt.amount)}</b>
+                  <span className="flex flex-wrap items-center gap-x-4">
+                    <b>{money(receipt.amount)}</b>
+                    {receiptAction?.(index)}
+                  </span>
                 </li>
               ))
               .reverse()}
           </ul>
-          {receiptAction}
         </Card>
       )}
 
