@@ -106,3 +106,9 @@ model LoginAttempts {
   count Int
   until DateTime
 }
+
+// Texto do contrato de cada etapa. Fica só no banco porque leva os dados do vendedor e das testemunhas.
+model ContractTemplates {
+  phase   Int  @id @map("_id")
+  content Json // ContractTemplate, em utils/contractDocument.ts
+}

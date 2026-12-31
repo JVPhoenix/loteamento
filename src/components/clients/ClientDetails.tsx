@@ -1,9 +1,10 @@
 import { useClientsData } from "@/context/ClientsDataContext";
 import { useSession } from "@/context/SessionContext";
-import { ClientsDataInterface } from "@/types";
+import { ClientsDataInterface, PageSelector } from "@/types";
 import { paymentListToSave, sortPayments } from "@/utils/client";
 import { cleanRules, ContractRules, isPaidOff, isValidRules } from "@/utils/contract";
 import { send } from "@/utils/request";
+import Link from "next/link";
 import { useState } from "react";
 import { Field, inputStyle, linkButton, Modal, money, primaryButton, secondaryButton } from "../ui";
 import ContractRulesForm from "./ContractRulesForm";
@@ -86,6 +87,9 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
                   Registrar pagamento
                 </button>
               )}
+              <Link className={secondaryButton} href={`${PageSelector.AdminContract}?id=${client.id}`}>
+                Gerar contrato em PDF
+              </Link>
               <button type="button" className={secondaryButton} onClick={() => open({ type: "close" })}>
                 Encerrar contrato
               </button>

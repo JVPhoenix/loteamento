@@ -1,0 +1,217 @@
+import { Card, Field, inputStyle, linkButton, PageTitle, primaryButton, Row, secondaryButton } from "@/components/ui";
+import { useClientsData } from "@/context/ClientsDataContext";
+import { ClientsDataInterface, PageSelector } from "@/types";
+import {
+  buildContract,
+  ContractForm,
+  ContractTemplate,
+  paymentTerms,
+  shortDate,
+  totalArea,
+} from "@/utils/contractDocument";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { useState } from "react";
+
+const today = () => {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+};
+const terms = (date: string) => `com vencimento em ${shortDate(date)}`;
+
+async function loadTemplate(phase: number): Promise<ContractTemplate> {
+  const response = await fetch(`/api/contrato?etapa=${phase}`);
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) throw new Error(data?.message || "Não foi possível carregar o modelo do contrato");
+  return data;
+}
+
+async function loadLogo(): Promise<string | undefined> {
+  const blob = await fetch("/logo-contrato.png").then((response) => (response.ok ? response.blob() : null));
+  if (!blob) return undefined;
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+function ContractPage({ client }: { client: ClientsDataInterface }) {
+  const [form, setForm] = useState<ContractForm>(() => ({
+    date: today(),
+    street: "",
+    area: totalArea(client.dimension, client.lote),
+    nationality: "brasileiro(a)",
+    job: "",
+    document: "",
+    entranceTerms: terms(today()),
+    secondName: "",
+    secondDetails: "",
+  }));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const change = (values: Partial<ContractForm>) => setForm((state) => ({ ...state, ...values }));
+  const input = (key: keyof ContractForm, placeholder = "") => (
+    <input
+      className={inputStyle}
+      placeholder={placeholder}
+      value={form[key]}
+      onChange={(e) => change({ [key]: e.target.value })}
+    />
+  );
+
+  const missing = [
+    !form.street.trim() && "rua do lote",
+    !form.area.trim() && "área",
+    !form.job.trim() && "profissão",
+    !form.nationality.trim() && "nacionalidade",
+    !form.entranceTerms.trim() && "forma de pagamento",
+    form.secondName.trim() && !form.secondDetails.trim() && "dados do 2º comprador",
+  ].filter(Boolean);
+
+  const download = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      // O gerador de PDF é grande e só é carregado aqui
+      const [template, logo, pdfMake, fonts] = await Promise.all([
+        loadTemplate(client.phase),
+        loadLogo(),
+        import("pdfmake/build/pdfmake"),
+        import("pdfmake/build/vfs_fonts"),
+      ]);
+      pdfMake.default.addVirtualFileSystem(fonts.default);
+      await pdfMake.default
+        .createPdf(buildContract(template, client, form, logo))
+        .download(`Contrato ${client.contractNumber}.pdf`);
+    } catch (failure) {
+      console.error(failure);
+      setError(failure instanceof Error && failure.message ? failure.message : "Não foi possível gerar o contrato");
+    }
+    setBusy(false);
+  };
+
+  return (
+    <>
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <Card title="Lote e assinatura">
+            <Field label="Rua do lote">{input("street", "Rua Projetada 2")}</Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Área total em m²">{input("area", "300")}</Field>
+              <Field label="Data do contrato">
+                <input
+                  type="date"
+                  className={inputStyle}
+                  value={form.date}
+                  onChange={(e) =>
+                    change({
+                      date: e.target.value,
+                      // Acompanha a data enquanto o texto não for mudado à mão
+                      ...(form.entranceTerms === terms(form.date) && { entranceTerms: terms(e.target.value) }),
+                    })
+                  }
+                />
+              </Field>
+            </div>
+          </Card>
+          <Card title="Comprador">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Nacionalidade">{input("nationality")}</Field>
+              <Field label="Profissão">{input("job", "autônomo(a)")}</Field>
+            </div>
+            <Field label="RG ou CNH (opcional)">{input("document", "RG 0000000 SSP/PI")}</Field>
+            <details>
+              <summary className="cursor-pointer font-bold text-yellow1">Há um segundo comprador</summary>
+              <div className="flex flex-col gap-4 pt-4">
+                <Field label="Nome completo do 2º comprador">{input("secondName")}</Field>
+                <Field label="Dados do 2º comprador">
+                  <textarea
+                    className={inputStyle}
+                    rows={3}
+                    placeholder="nascido(a) em 00/00/0000, brasileiro(a), profissão, CPF, endereço e telefone"
+                    value={form.secondDetails}
+                    onChange={(e) => change({ secondDetails: e.target.value })}
+                  />
+                </Field>
+              </div>
+            </details>
+          </Card>
+        </div>
+
+        <Card title="Pagamento">
+          <Field label={client.plan === 0 ? "Como o valor é pago" : "Como a entrada é paga"}>
+            <textarea
+              className={inputStyle}
+              rows={2}
+              value={form.entranceTerms}
+              onChange={(e) => change({ entranceTerms: e.target.value })}
+            />
+          </Field>
+          <p className="text-sm text-gray-300">Assim vai sair no contrato:</p>
+          <ol className="flex list-[lower-alpha] flex-col gap-3 rounded-lg bg-paper p-4 pl-8 text-sm">
+            {paymentTerms(client, form.entranceTerms).items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ol>
+          <dl>
+            <Row label="Comprador">{client.name}</Row>
+            <Row label="Lote">{client.lote}</Row>
+            <Row label="Etapa">{client.phase}ª</Row>
+          </dl>
+        </Card>
+      </div>
+
+      {missing.length > 0 && (
+        <p>
+          Falta preencher: <b>{missing.join(", ")}</b>. Se gerar assim, sai uma linha em branco para completar à caneta.
+        </p>
+      )}
+      <p className="text-sm text-gray-300">
+        O que você preenche aqui vai só para o PDF e não fica salvo. Leia o contrato antes de assinar.
+      </p>
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-100 p-3 font-bold text-red-800">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className={primaryButton} disabled={busy} onClick={download}>
+          {busy ? "Gerando..." : "Baixar contrato em PDF"}
+        </button>
+        <Link className={secondaryButton} href={PageSelector.AdminClients}>
+          Ver clientes
+        </Link>
+      </div>
+    </>
+  );
+}
+
+export default function AdminContract() {
+  const { clientsData } = useClientsData();
+  const { query } = useRouter();
+  const client = clientsData?.find(({ id }) => id === query.id);
+
+  return (
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6">
+      <PageTitle>Gerar contrato</PageTitle>
+      <h1 className="text-3xl font-bold text-yellow1">
+        {client ? `Contrato ${client.contractNumber}` : "Gerar contrato"}
+      </h1>
+      {client ? (
+        <ContractPage key={client.id} client={client} />
+      ) : !clientsData ? (
+        <p>Carregando...</p>
+      ) : (
+        <p>
+          Contrato não encontrado.{" "}
+          <Link className={linkButton} href={PageSelector.AdminClients}>
+            Escolha um cliente
+          </Link>
+        </p>
+      )}
+    </div>
+  );
+}

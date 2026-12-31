@@ -13,6 +13,7 @@ const pages = [
   { href: PageSelector.AdminClients, label: "Clientes" },
   { href: PageSelector.AdminLotes, label: "Lotes" },
   { href: PageSelector.AdminSale, label: "Nova venda", managersOnly: true },
+  { href: PageSelector.AdminContract, label: "Gerar contrato", managersOnly: true, hidden: true }, // aberta pelo cliente
   { href: PageSelector.AdminSimulations, label: "Simulações" },
   { href: PageSelector.AdminTeam, label: "Equipe", adminsOnly: true },
 ];
@@ -57,7 +58,7 @@ export default function AdminLayout({ children }: PropsWithChildren) {
           </p>
         </div>
         <nav className="flex overflow-x-auto px-2 lg:mt-4 lg:flex-col lg:gap-1">
-          {menu.map(({ href, label }) => (
+          {menu.filter((page) => !page.hidden).map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}

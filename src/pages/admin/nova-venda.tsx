@@ -70,7 +70,7 @@ export default function NewSale() {
   const [sending, setSending] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [failure, setFailure] = useState("");
-  const [done, setDone] = useState<{ name: string; lotes: string } | null>(null);
+  const [done, setDone] = useState<{ name: string; lotes: string; contractNumber: string } | null>(null);
   const page = useRef<HTMLDivElement>(null);
 
   const change = (values: Partial<typeof emptyForm>) => setForm((state) => ({ ...state, ...values }));
@@ -164,7 +164,11 @@ export default function NewSale() {
     setFailure(error);
     if (error) return;
     setReviewing(false);
-    setDone({ name: form.name, lotes: selected.map((lote) => lote.label).join(", ") });
+    setDone({
+      name: form.name,
+      lotes: selected.map((lote) => lote.label).join(", "),
+      contractNumber: form.contractNumber,
+    });
     setSelectedIds([]);
     setForm(emptyForm);
     setShowErrors(false);
@@ -172,6 +176,7 @@ export default function NewSale() {
   };
 
   if (done) {
+    const created = clientsData?.find((client) => client.contractNumber === done.contractNumber);
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
         <PageTitle>Nova venda</PageTitle>
@@ -184,7 +189,12 @@ export default function NewSale() {
           números.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          <button type="button" className={primaryButton} onClick={() => setDone(null)}>
+          {created && (
+            <Link className={primaryButton} href={`${PageSelector.AdminContract}?id=${created.id}`}>
+              Gerar contrato em PDF
+            </Link>
+          )}
+          <button type="button" className={secondaryButton} onClick={() => setDone(null)}>
             Nova venda
           </button>
           <Link className={secondaryButton} href={PageSelector.AdminClients}>

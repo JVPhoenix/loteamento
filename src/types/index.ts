@@ -12,6 +12,7 @@ export enum PageSelector {
   AdminSale = "/admin/nova-venda",
   AdminSimulations = "/admin/simulacoes",
   AdminTeam = "/admin/equipe",
+  AdminContract = "/admin/contrato",
 }
 
 export interface LotesDataInterface {
