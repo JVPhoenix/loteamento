@@ -3,9 +3,8 @@ import { PageSelector } from "@/types";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { PropsWithChildren } from "react";
+import { PropsWithChildren, useEffect } from "react";
 import { twMerge } from "tailwind-merge";
-import { ChangePasswordForm, SignInForm } from "../account";
 import { linkButton } from "../ui";
 import AccountMenu from "./AccountMenu";
 
@@ -23,22 +22,21 @@ const pages = [
 
 export default function AdminLayout({ children }: PropsWithChildren) {
   const { loading, user, isStaff, isManager, isAdmin } = useSession();
-  const { pathname } = useRouter();
+  const { pathname, replace } = useRouter();
+  const ready = !!user && !user.mustChange;
   const menu = pages.filter((page) => (!page.managersOnly || isManager) && (!page.adminsOnly || isAdmin));
   const allowed = isStaff && menu.some(({ href }) => href === pathname);
 
-  if (loading) return <p className="min-h-screen bg-paper p-8 text-white">Carregando...</p>;
+  useEffect(() => {
+    if (!loading && !ready) replace(PageSelector.Login);
+  }, [loading, ready, replace]);
+
+  if (!ready) return <p className="min-h-screen bg-paper p-8 text-white">Carregando...</p>;
 
   if (!allowed) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper p-6 text-white">
-        {user?.mustChange ? (
-          <ChangePasswordForm />
-        ) : user ? (
-          <h1 className="text-2xl font-bold">Você não tem permissão para ver esta página</h1>
-        ) : (
-          <SignInForm />
-        )}
+        <h1 className="text-2xl font-bold">Você não tem permissão para ver esta página</h1>
         <Link className={linkButton} href={PageSelector.Home}>
           Ir para o site
         </Link>

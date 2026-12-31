@@ -1,11 +1,11 @@
-import { ChangePasswordForm, SignInForm } from "@/components/account";
+import { ChangePasswordForm } from "@/components/account";
 import ContractView from "@/components/clients/ContractView";
 import { Card, Field, inputStyle, linkButton, PageTitle, primaryButton } from "@/components/ui";
 import { useSession } from "@/context/SessionContext";
 import { ClientsDataInterface, PageSelector } from "@/types";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 function MyContracts() {
   const { isStaff } = useSession();
@@ -33,7 +33,7 @@ function MyContracts() {
       <Card>
         <p>O seu acesso é da equipe e não tem contrato.</p>
         <Link className={`${primaryButton} self-start`} href={PageSelector.Admin}>
-          Ir para o painel
+          Ir para o Dashboard
         </Link>
       </Card>
     ) : (
@@ -63,34 +63,29 @@ function MyContracts() {
 }
 
 export default function ClientArea() {
-  const { user, loading, isStaff } = useSession();
+  const { user, loading } = useSession();
   const { replace } = useRouter();
   const [changing, setChanging] = useState(false);
+  const ready = !!user && !user.mustChange;
 
-  // Quem é da equipe e acabou de entrar por aqui vai direto para o painel
-  const cameToSignIn = useRef(false);
   useEffect(() => {
-    if (loading) return;
-    if (!user) cameToSignIn.current = true;
-    else if (isStaff && cameToSignIn.current) replace(PageSelector.Admin);
-  }, [loading, user, isStaff, replace]);
+    if (!loading && !ready) replace(PageSelector.Login);
+  }, [loading, ready, replace]);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:p-6">
       <PageTitle>Área do cliente</PageTitle>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold text-yellow1">Área do cliente</h1>
-        {user && !user.mustChange && (
+        {ready && (
           <button type="button" className={linkButton} onClick={() => setChanging(!changing)}>
             {changing ? "Voltar" : "Trocar a senha"}
           </button>
         )}
       </div>
-      {loading ? (
+      {!ready ? (
         <p role="status">Carregando...</p>
-      ) : !user ? (
-        <SignInForm help="Cliente: no primeiro acesso, a senha é a sua data de nascimento, só com números (exemplo: 05081990)." />
-      ) : user.mustChange || changing ? (
+      ) : changing ? (
         <ChangePasswordForm onDone={() => setChanging(false)} />
       ) : (
         <MyContracts />

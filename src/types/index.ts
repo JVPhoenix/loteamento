@@ -5,6 +5,7 @@ export enum PageSelector {
   Lotes = "/#lotes",
   Contact = "/#contato",
   Photos = "/fotos",
+  Login = "/login",
   ClientArea = "/cliente",
   Admin = "/admin",
   AdminClients = "/admin/clientes",

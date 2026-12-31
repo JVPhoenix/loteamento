@@ -32,7 +32,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
 
   const signIn = (
     <Link
-      href={PageSelector.ClientArea}
+      href={PageSelector.Login}
       className="rounded-lg bg-yellow1 px-5 py-3 text-center font-bold text-black1 hover:brightness-95"
     >
       Entrar

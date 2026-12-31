@@ -5,7 +5,7 @@ import { send } from "@/utils/request";
 import { FormEvent, useState } from "react";
 import { Card, ErrorText, Field, inputStyle, primaryButton } from "./ui";
 
-export function SignInForm({ help }: { help?: string }) {
+export function SignInForm() {
   const { signIn } = useSession();
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
@@ -23,7 +23,6 @@ export function SignInForm({ help }: { help?: string }) {
   return (
     <form onSubmit={submit} noValidate className="w-full max-w-md">
       <Card title="Entrar">
-        {help && <p>{help}</p>}
         <Field label="CPF ou usuário">
           <input
             className={inputStyle}
@@ -48,6 +47,10 @@ export function SignInForm({ help }: { help?: string }) {
         <button type="submit" className={primaryButton} disabled={busy}>
           {busy ? "Entrando..." : "Entrar"}
         </button>
+        <p className="text-sm text-gray-300">
+          Cliente no primeiro acesso: entre com o CPF, e a senha é a sua data de nascimento, só com números (exemplo:
+          05081990).
+        </p>
       </Card>
     </form>
   );
