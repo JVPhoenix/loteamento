@@ -28,6 +28,15 @@ export function addMonths(month: string, count: number): string {
   return monthOf(new Date(year, number - 1 + count, 1));
 }
 
+export const monthName = (month: string, options: Intl.DateTimeFormatOptions) =>
+  new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1).toLocaleDateString("pt-BR", options);
+
+// "Janeiro de 2026"
+export function monthTitle(month: string): string {
+  const text = monthName(month, { month: "long", year: "numeric" });
+  return text[0].toUpperCase() + text.slice(1);
+}
+
 // Todos os meses, do primeiro ao último com algum valor, inclusive os vazios.
 // Pagamentos antigos não têm o valor guardado: vale o da parcela no contrato.
 export function monthlyTotals(clients: ClientsDataInterface[], today = new Date()): PeriodTotals[] {

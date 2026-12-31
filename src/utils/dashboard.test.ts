@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ClientsDataInterface } from "@/types";
 import { overdueAmount } from "./contract.ts";
-import { addMonths, monthlyTotals, overdueByAge, sumOf, yearlyTotals } from "./dashboard.ts";
+import { addMonths, monthlyTotals, monthTitle, overdueByAge, sumOf, yearlyTotals } from "./dashboard.ts";
 
 const today = new Date(2026, 5, 20); // 20/06/2026
 const near = (actual: number, expected: number) =>
@@ -97,6 +97,7 @@ test("lista todos os meses, soma por ano e funciona sem clientes", () => {
   near(sumOf(totals, "open", "upcoming"), 12000);
   assert.deepEqual(monthlyTotals([], today).map(({ period }) => period), ["2026-06"]);
   assert.equal(addMonths("2026-01", -1), "2025-12");
+  assert.equal(monthTitle("2026-03"), "Março de 2026");
 });
 
 test("atrasados por tempo, pela parcela mais antiga", () => {

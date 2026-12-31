@@ -1,4 +1,5 @@
 import { Column, ColumnChart } from "@/components/dashboard/ColumnChart";
+import { MonthSummary } from "@/components/dashboard/MonthSummary";
 import { OverdueByAge } from "@/components/dashboard/OverdueByAge";
 import { Card, Field, inputStyle, linkButton, money, PageTitle } from "@/components/ui";
 import { useClientsData } from "@/context/ClientsDataContext";
@@ -6,7 +7,17 @@ import { useLotesData } from "@/context/LotesDataContext";
 import { ClientsDataInterface, LotesStatus, PageSelector } from "@/types";
 import { clientStatus } from "@/utils/client";
 import { debtBalance, nextInstallment, overdueAmount, overdueInstallments } from "@/utils/contract";
-import { addMonths, monthlyTotals, monthOf, overdueByAge, PeriodTotals, sumOf, yearlyTotals } from "@/utils/dashboard";
+import {
+  addMonths,
+  monthlyTotals,
+  monthName,
+  monthOf,
+  monthTitle,
+  overdueByAge,
+  PeriodTotals,
+  sumOf,
+  yearlyTotals,
+} from "@/utils/dashboard";
 import Link from "next/link";
 import { ReactNode, useMemo, useState } from "react";
 
@@ -24,11 +35,6 @@ const byDueDate = [
 ];
 const forecast = [{ label: "A receber", color: "bg-chartBlue" }];
 
-const monthName = (month: string, options: Intl.DateTimeFormatOptions) =>
-  new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1).toLocaleDateString("pt-BR", options);
-
-const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
-
 // Colunas de meses ("aaaa-mm") ou de anos ("aaaa")
 const toColumns = (list: PeriodTotals[], values: (item: PeriodTotals) => number[]): Column[] =>
   list.map((item, i) => {
@@ -38,7 +44,7 @@ const toColumns = (list: PeriodTotals[], values: (item: PeriodTotals) => number[
       label: monthName(period, { month: "short" }).replace(".", ""),
       short: monthName(period, { month: "narrow" }),
       sublabel: i === 0 || period.endsWith("-01") ? period.slice(0, 4) : undefined,
-      title: capitalize(monthName(period, { month: "long", year: "numeric" })),
+      title: monthTitle(period),
       values: values(item),
     };
   });
@@ -67,6 +73,7 @@ export default function AdminHome() {
   const { clientsData, failed } = useClientsData();
   const { lotesData } = useLotesData();
   const [range, setRange] = useState(LAST_12);
+  const [month, setMonth] = useState(() => addMonths(monthOf(new Date()), -1));
   const months = useMemo(() => monthlyTotals(clientsData ?? []), [clientsData]);
 
   if (!clientsData || !lotesData) {
@@ -105,6 +112,13 @@ export default function AdminHome() {
   const years = [...new Set(past.map(({ period }) => period.slice(0, 4)))].reverse();
   const shown =
     range === LAST_12 ? past.slice(-12) : range === ALL_YEARS ? yearlyTotals(past) : past.filter(({ period }) => period.startsWith(range));
+
+  // O mês escolhido é o mesmo no resumo e nos dois primeiros gráficos
+  const position = shown.findIndex(({ period }) => period === month);
+  const monthChoice =
+    range === ALL_YEARS
+      ? {}
+      : { selected: position < 0 ? shown.length - 1 : position, onSelect: (i: number) => setMonth(shown[i].period) };
 
   const [previous, current] = [addMonths(thisMonth, -1), thisMonth].map((month) =>
     past.filter(({ period }) => period === month),
@@ -163,6 +177,8 @@ export default function AdminHome() {
         ))}
       </dl>
 
+      <MonthSummary months={past} thisMonth={thisMonth} month={month} setMonth={setMonth} />
+
       <div className="mt-4 w-full sm:w-64">
         <Field label="Período dos gráficos">
           <select className={inputStyle} value={range} onChange={(e) => setRange(e.target.value)}>
@@ -176,6 +192,9 @@ export default function AdminHome() {
           </select>
         </Field>
       </div>
+      {range !== ALL_YEARS && (
+        <p className="text-sm text-gray-300">Clique em um mês do gráfico para fixar os valores dele.</p>
+      )}
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Card title="Quanto entrou">
@@ -189,6 +208,7 @@ export default function AdminHome() {
             name="Quanto entrou"
             series={received}
             columns={toColumns(shown, (item) => [item.installments, item.entrances])}
+            {...monthChoice}
           />
           <p className="text-sm text-gray-300">
             Nos pagamentos lançados só com a data, vale o valor da parcela no contrato. As entradas contam no mês da
@@ -206,6 +226,7 @@ export default function AdminHome() {
             name="Pago e em aberto, pelo vencimento"
             series={byDueDate}
             columns={toColumns(shown, (item) => [item.paid, item.open])}
+            {...monthChoice}
           />
           <p className="text-sm text-gray-300">Não inclui os contratos encerrados.</p>
         </Card>

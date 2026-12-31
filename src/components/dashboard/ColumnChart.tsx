@@ -31,24 +31,41 @@ interface ColumnChartProps {
   series: Series[];
   columns: Column[];
   initial?: number; // coluna mostrada ao abrir. Sem ela, a última
+  selected?: number; // coluna fixada por quem usa o gráfico
+  onSelect?: (index: number) => void;
 }
 
-// Colunas empilhadas. Os valores da coluna escolhida ficam escritos em cima, para funcionar
-// igual com mouse, toque e teclado (setas), e a tabela mostra todos.
-export function ColumnChart({ name, series, columns, initial = columns.length - 1 }: ColumnChartProps) {
+// Colunas empilhadas. Passar o mouse mostra os valores da coluna, e o clique, o toque ou as setas
+// fixam. Eles ficam escritos em cima do gráfico, e a tabela mostra todos.
+export function ColumnChart({
+  name,
+  series,
+  columns,
+  initial = columns.length - 1,
+  selected,
+  onSelect,
+}: ColumnChartProps) {
   const [chosen, setChosen] = useState(initial);
-  const active = Math.min(chosen, columns.length - 1);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const fixed = selected ?? chosen;
+  const active = Math.min(hovered ?? fixed, columns.length - 1);
   const column = columns[active];
   if (!column) return <p>Sem valores neste período.</p>;
 
   const max = niceMax(Math.max(...columns.map(total)));
   const single = series.length === 1;
 
+  const choose = (index: number) => {
+    setHovered(null);
+    setChosen(index);
+    onSelect?.(index);
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
-    const next = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: columns.length - 1 }[e.key];
+    const next = { ArrowLeft: fixed - 1, ArrowRight: fixed + 1, Home: 0, End: columns.length - 1 }[e.key];
     if (next === undefined) return;
     e.preventDefault();
-    setChosen(Math.max(0, Math.min(columns.length - 1, next)));
+    choose(Math.max(0, Math.min(columns.length - 1, next)));
   };
 
   return (
@@ -93,18 +110,19 @@ export function ColumnChart({ name, series, columns, initial = columns.length - 
               <span key={line} className="h-px bg-line" />
             ))}
           </div>
-          <div aria-hidden className="relative flex">
+          <div aria-hidden className="relative flex" onPointerLeave={() => setHovered(null)}>
             {columns.map((item, i) => (
               <div
                 key={item.title}
                 className="flex min-w-0 flex-1 cursor-pointer flex-col items-center"
-                onPointerEnter={() => setChosen(i)}
-                onPointerDown={() => setChosen(i)}
+                onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(i)}
+                onClick={() => choose(i)}
               >
                 <div
                   className={twMerge(
                     "flex h-48 w-full flex-col-reverse items-center gap-0.5 rounded-t",
                     i === active && "bg-white/10",
+                    i === fixed && "bg-white/20",
                   )}
                 >
                   {item.values.map(
