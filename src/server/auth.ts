@@ -59,7 +59,23 @@ export async function requireRole(req: NextApiRequest, allowed: string[]) {
   return user;
 }
 
-export const firstName = (user: Users) => user.name.split(" ")[0];
+export const firstName = (user: { name: string }) => user.name.split(" ")[0];
+
+// DADOS DE QUEM É DA EQUIPE
+
+export function readLogin(body: any) {
+  const login = normalizeLogin(String(body?.login ?? ""));
+  if (!/^(\d{11}|[a-z0-9._-]{3,30})$/.test(login)) {
+    throw new RequestError(400, "O login é um CPF ou um nome de 3 a 30 letras e números, sem espaço nem acento");
+  }
+  return login;
+}
+
+export function readName(body: any) {
+  const name = String(body?.name ?? "").trim().replace(/\s+/g, " ").slice(0, 100);
+  if (!name) throw new RequestError(400, "Informe o nome");
+  return name;
+}
 
 // ENTRADA
 

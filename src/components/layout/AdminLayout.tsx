@@ -7,6 +7,7 @@ import { PropsWithChildren } from "react";
 import { twMerge } from "tailwind-merge";
 import { ChangePasswordForm, SignInForm } from "../account";
 import { linkButton } from "../ui";
+import AccountMenu from "./AccountMenu";
 
 const pages = [
   { href: PageSelector.Admin, label: "Início" },
@@ -15,11 +16,12 @@ const pages = [
   { href: PageSelector.AdminSale, label: "Nova venda", managersOnly: true },
   { href: PageSelector.AdminContract, label: "Gerar contrato", managersOnly: true, hidden: true }, // aberta pelo cliente
   { href: PageSelector.AdminSimulations, label: "Simulações" },
+  { href: PageSelector.AdminProfile, label: "Meu perfil", hidden: true }, // aberta pelo nome, no topo
   { href: PageSelector.AdminTeam, label: "Equipe", adminsOnly: true },
 ];
 
 export default function AdminLayout({ children }: PropsWithChildren) {
-  const { loading, user, isStaff, isManager, isAdmin, firstName, signOut } = useSession();
+  const { loading, user, isStaff, isManager, isAdmin } = useSession();
   const { pathname } = useRouter();
   const menu = pages.filter((page) => (!page.managersOnly || isManager) && (!page.adminsOnly || isAdmin));
   const allowed = isStaff && menu.some(({ href }) => href === pathname);
@@ -47,15 +49,16 @@ export default function AdminLayout({ children }: PropsWithChildren) {
     <div className="flex min-h-screen flex-col bg-paper text-white lg:flex-row">
       <aside className="flex flex-col bg-black text-white lg:sticky lg:top-0 lg:h-screen lg:w-56 lg:shrink-0 lg:py-4">
         <div className="flex items-center justify-between px-4 py-2 lg:flex-col lg:items-start lg:gap-2">
-          <Link href={PageSelector.Home} title="Ir para o site">
+          <Link href={PageSelector.Admin} title="Início do painel">
             <Image src="/logoLoteamento.png" alt="Loteamento R. Martins" width={130} height={52} priority />
           </Link>
-          <p className="text-sm lg:order-last">
-            {firstName} ·{" "}
-            <button type="button" className="min-h-11 px-1 underline underline-offset-4" onClick={signOut}>
-              Sair
-            </button>
-          </p>
+          <AccountMenu
+            className="lg:left-0 lg:right-auto"
+            links={[
+              { href: PageSelector.AdminProfile, label: "Meu perfil" },
+              { href: PageSelector.Home, label: "Ver o site" },
+            ]}
+          />
         </div>
         <nav className="flex overflow-x-auto px-2 lg:mt-4 lg:flex-col lg:gap-1">
           {menu.filter((page) => !page.hidden).map(({ href, label }) => (

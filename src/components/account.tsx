@@ -1,4 +1,5 @@
 import { useSession } from "@/context/SessionContext";
+import { UserRoles } from "@/types";
 import { MIN_PASSWORD, passwordError } from "@/utils/login";
 import { send } from "@/utils/request";
 import { FormEvent, useState } from "react";
@@ -88,9 +89,18 @@ export function ChangePasswordForm({ onDone }: { onDone?: () => void }) {
 
   return (
     <form onSubmit={submit} noValidate className="w-full max-w-md">
-      <Card title={user?.mustChange ? "Escolha a sua senha" : "Trocar a senha"}>
+      <Card title={user?.mustChange ? "Crie a sua senha" : "Trocar a senha"}>
+        {user?.mustChange && (
+          <div role="status" className="rounded-lg bg-yellow1 p-4 text-black1">
+            <p className="font-bold">Você precisa trocar a senha para continuar</p>
+            <p>
+              {user.role === UserRoles.Users
+                ? "A data de nascimento só vale no primeiro acesso, porque outras pessoas podem saber qual é. Depois da troca, entre sempre com o CPF e a senha nova."
+                : "A senha que você recebeu é provisória. Depois da troca, entre sempre com a senha nova."}
+            </p>
+          </div>
+        )}
         <p>
-          {user?.mustChange && "É o seu primeiro acesso. "}
           Use pelo menos {MIN_PASSWORD} caracteres, com alguma letra.
         </p>
         {!user?.mustChange && field("Senha atual", current, setCurrent, "current-password")}

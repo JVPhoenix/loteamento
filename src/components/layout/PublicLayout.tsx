@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { PropsWithChildren, useEffect, useRef } from "react";
 import { useRouter } from "next/router";
+import AccountMenu, { accountItem } from "./AccountMenu";
 import packageInfo from "../../../package.json";
 
 const links = [
@@ -14,7 +15,7 @@ const links = [
 ];
 
 export default function PublicLayout({ children }: PropsWithChildren) {
-  const { loading, logged, isStaff, signOut } = useSession();
+  const { loading, logged, isStaff, firstName, signOut } = useSession();
   const { asPath } = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
 
@@ -22,27 +23,20 @@ export default function PublicLayout({ children }: PropsWithChildren) {
     if (menu.current) menu.current.open = false;
   }, [asPath]);
 
-  const items = (
-    <>
-      {links.map(({ href, label }) => (
-        <Link key={href} href={href} className="py-2 hover:text-yellow1">
-          {label}
-        </Link>
-      ))}
-      {!loading && (
-        <Link
-          href={isStaff ? PageSelector.Admin : PageSelector.ClientArea}
-          className="rounded-lg bg-yellow1 px-4 py-2 text-black1"
-        >
-          {isStaff ? "Painel" : logged ? "Meu contrato" : "Entrar"}
-        </Link>
-      )}
-      {logged && (
-        <button type="button" onClick={signOut} className="py-2 hover:text-yellow1">
-          Sair
-        </button>
-      )}
-    </>
+  const account = isStaff
+    ? [
+        { href: PageSelector.Admin, label: "Painel" },
+        { href: PageSelector.AdminProfile, label: "Meu perfil" },
+      ]
+    : [{ href: PageSelector.ClientArea, label: "Meu contrato" }];
+
+  const signIn = (
+    <Link
+      href={PageSelector.ClientArea}
+      className="rounded-lg bg-yellow1 px-5 py-3 text-center font-bold text-black1 hover:brightness-95"
+    >
+      Entrar
+    </Link>
   );
 
   return (
@@ -52,13 +46,45 @@ export default function PublicLayout({ children }: PropsWithChildren) {
           <Link href={PageSelector.Home}>
             <Image src="/logoLoteamento.png" alt="Loteamento R. Martins" width={150} height={60} priority />
           </Link>
-          <nav className="hidden items-center gap-6 font-bold md:flex">{items}</nav>
+          <div className="hidden items-center gap-8 md:flex">
+            <nav className="flex gap-6 font-bold">
+              {links.map(({ href, label }) => (
+                <Link key={href} href={href} className="py-2 hover:text-yellow1">
+                  {label}
+                </Link>
+              ))}
+            </nav>
+            {!loading && (logged ? <AccountMenu links={account} /> : signIn)}
+          </div>
           <details ref={menu} className="md:hidden">
             <summary className="cursor-pointer list-none rounded-lg border border-white/50 px-4 py-2 font-bold">
               Menu
             </summary>
-            <nav className="absolute inset-x-0 top-full flex flex-col items-center gap-2 bg-black py-4 font-bold">
-              {items}
+            <nav className="absolute inset-x-0 top-full flex flex-col border-t border-line bg-black p-2 font-bold">
+              {links.map(({ href, label }) => (
+                <Link key={href} href={href} className={accountItem}>
+                  {label}
+                </Link>
+              ))}
+              {!loading && (
+                <div className="mt-2 flex flex-col border-t border-line pt-2">
+                  {logged ? (
+                    <>
+                      <p className="px-4 py-2 text-sm font-normal text-gray-300">Conta de {firstName}</p>
+                      {account.map(({ href, label }) => (
+                        <Link key={href} href={href} className={accountItem}>
+                          {label}
+                        </Link>
+                      ))}
+                      <button type="button" className={accountItem} onClick={signOut}>
+                        Sair
+                      </button>
+                    </>
+                  ) : (
+                    signIn
+                  )}
+                </div>
+              )}
             </nav>
           </details>
         </div>

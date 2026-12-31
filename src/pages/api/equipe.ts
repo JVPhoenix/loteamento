@@ -1,21 +1,13 @@
-import { requireRole, STAFF } from "@/server/auth";
+import { readLogin, readName, requireRole, STAFF } from "@/server/auth";
 import { db } from "@/server/db";
 import { ConflictError, RequestError } from "@/server/errors";
 import { handler } from "@/server/handler";
 import { hashPassword } from "@/server/password";
 import { UserRoles } from "@/types";
-import { normalizeLogin, passwordError } from "@/utils/login";
+import { passwordError } from "@/utils/login";
 import type { NextApiRequest } from "next";
 
 const admin = (req: NextApiRequest) => requireRole(req, [UserRoles.Admins]);
-
-function readLogin(body: any) {
-  const login = normalizeLogin(String(body?.login ?? ""));
-  if (!/^(\d{11}|[a-z0-9._-]{3,30})$/.test(login)) {
-    throw new RequestError(400, "O login é um CPF ou um nome de 3 a 30 letras e números, sem espaço nem acento");
-  }
-  return login;
-}
 
 function readPassword(password: unknown, login: string) {
   const error = passwordError(password, login);
@@ -36,9 +28,8 @@ export default handler({
   POST: async (req) => {
     await admin(req);
     const login = readLogin(req.body);
-    const name = String(req.body.name ?? "").trim().slice(0, 100);
+    const name = readName(req.body);
     const { role } = req.body;
-    if (!name) throw new RequestError(400, "Informe o nome");
     if (!STAFF.includes(role)) throw new RequestError(400, "Escolha o cargo");
     if (await db.users.findUnique({ where: { login } })) throw new ConflictError("Já existe alguém com este login");
     await db.users.create({ data: { login, name, role, password: await readPassword(req.body.password, login) } });
