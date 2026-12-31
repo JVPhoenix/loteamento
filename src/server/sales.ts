@@ -2,6 +2,7 @@ import { LotesStatus } from "@/types";
 import type { Sale } from "@/utils/sale";
 import { db } from "./db";
 import { ConflictError, RequestError } from "./errors";
+import { joinStreets } from "./lotes";
 
 // Cadastra o cliente e marca os lotes como vendidos juntos: ou tudo é salvo, ou nada é.
 export function createSale({ loteIds, client }: Sale, soldBy: string) {
@@ -31,9 +32,11 @@ export function createSale({ loteIds, client }: Sale, soldBy: string) {
 
     // Lote, dimensão e etapa vêm do banco, na ordem em que foram escolhidos
     const chosen = loteIds.map((id) => lotes.find((lote) => lote.id === id)!);
+    const street = joinStreets(chosen.map((lote) => lote.street));
     return tx.clients.create({
       data: {
         ...client,
+        details: street ? { street } : undefined,
         phase: chosen[0].phase,
         lote: chosen.map((lote) => lote.label).join(", "),
         dimension: chosen.map((lote) => lote.size).join(", "),

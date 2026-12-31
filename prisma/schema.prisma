@@ -16,6 +16,7 @@ model Lotes {
   size               String
   phase              Int
   situation          String
+  street             String? // rua da frente do lote, que vai para o contrato
   reservedBy         String?
   reservedFor        String?
   reservedForContact String?

@@ -26,6 +26,7 @@ export interface LotesDataInterface {
   size: string;
   phase: number;
   situation: string;
+  street?: string | null; // só a equipe recebe
   reservedBy?: string | null;
   reservedFor?: string | null;
   reservedForContact?: string | null;

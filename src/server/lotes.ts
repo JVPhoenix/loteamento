@@ -17,6 +17,14 @@ export function parseLoteLabels(text: string): string[] {
   return [...labels];
 }
 
+// "Rua 1, Rua 2 e Avenida 1", sem repetir. Lote sem rua fica para preencher ao gerar o contrato.
+export function joinStreets(streets: (string | null | undefined)[]): string | null {
+  if (!streets.length || !streets.every(Boolean)) return null;
+  const names = [...new Set(streets)];
+  const last = names.pop()!;
+  return names.length ? `${names.join(", ")} e ${last}` : last;
+}
+
 type Contract = { id: string; phase: number; lote: string; name: string; phone: string };
 
 const isHalf = (contract: { lote: string }) => /metade/i.test(contract.lote);
