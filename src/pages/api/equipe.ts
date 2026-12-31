@@ -4,7 +4,7 @@ import { ConflictError, RequestError } from "@/server/errors";
 import { handler } from "@/server/handler";
 import { hashPassword } from "@/server/password";
 import { UserRoles } from "@/types";
-import { passwordError } from "@/utils/login";
+import { digits, passwordError } from "@/utils/login";
 import type { NextApiRequest } from "next";
 
 const admin = (req: NextApiRequest) => requireRole(req, [UserRoles.Admins]);
@@ -15,12 +15,30 @@ function readPassword(password: unknown, login: string) {
   return hashPassword(password as string);
 }
 
+// Com contrato neste CPF, a pessoa passa a ver os contratos pelo acesso da equipe, e o de cliente deixa de existir
+async function linkCpf(login: string, cpf: string) {
+  if (cpf && cpf.length !== 11) throw new RequestError(400, "O CPF precisa ter 11 números");
+  await db.$transaction(async (tx) => {
+    if (cpf) {
+      const taken = await tx.users.findFirst({
+        where: { OR: [{ login: cpf }, { cpf }], role: { in: STAFF }, login: { not: login } },
+      });
+      if (taken) throw new ConflictError("Já existe alguém na equipe com este CPF");
+    }
+    const { count } = await tx.users.updateMany({ where: { login, role: { in: STAFF } }, data: { cpf: cpf || null } });
+    if (!count) throw new RequestError(404, "Pessoa não encontrada");
+    if (!cpf) return;
+    const { count: removed } = await tx.users.deleteMany({ where: { login: cpf, role: UserRoles.Users } });
+    if (removed) await tx.sessions.deleteMany({ where: { login: cpf } });
+  });
+}
+
 export default handler({
   GET: async (req) => {
     const user = await admin(req);
     const team = await db.users.findMany({
       where: { role: { in: STAFF } },
-      select: { login: true, name: true, role: true, mustChange: true },
+      select: { login: true, name: true, role: true, cpf: true, mustChange: true },
       orderBy: { name: "asc" },
     });
     return team.map((member) => ({ ...member, self: member.login === user.login }));
@@ -36,7 +54,7 @@ export default handler({
     await db.users.create({ data: { login, name, role, password: await readPassword(req.body.password, login) } });
   },
 
-  // Novo cargo ou nova senha provisória
+  // Novo cargo, CPF ou nova senha provisória
   PUT: async (req) => {
     const user = await admin(req);
     const login = readLogin(req.body);
@@ -49,6 +67,7 @@ export default handler({
       if (!count) throw new RequestError(404, "Pessoa não encontrada");
       return;
     }
+    if (req.body.cpf !== undefined) return linkCpf(login, digits(req.body.cpf));
     const password = await readPassword(req.body.password, login);
     const { count } = await db.users.updateMany({
       where: { login, role: { in: STAFF } },

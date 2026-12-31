@@ -1,4 +1,4 @@
-import { clientCpf, getUser } from "@/server/auth";
+import { clientCpf, contractsCpf, getUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { RequestError } from "@/server/errors";
 import { handler } from "@/server/handler";
@@ -16,8 +16,9 @@ export default handler({
     const user = await getUser(req);
     if (!user) throw new RequestError(401, "Entre novamente para continuar");
     if (user.mustChange) throw new RequestError(403, "Troque a senha provisória para continuar");
-    if (!/^\d{11}$/.test(user.login)) return [];
-    const contracts = await db.clients.findMany({ where: { cpf: clientCpf(user.login) } });
+    const cpf = contractsCpf(user);
+    if (!cpf) return [];
+    const contracts = await db.clients.findMany({ where: { cpf: clientCpf(cpf) } });
     // Dois clientes podem estar com o mesmo CPF por erro de digitação
     const own = user.birth ? contracts.filter(({ birth }) => digits(birth) === user.birth) : contracts;
     return own.map(forClient);

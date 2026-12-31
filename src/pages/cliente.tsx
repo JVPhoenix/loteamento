@@ -32,7 +32,7 @@ function MyContracts() {
   if (!contracts.length) {
     return isStaff ? (
       <Card>
-        <p>O seu acesso é da equipe e não tem contrato.</p>
+        <p>Nenhum contrato no seu CPF. Se você tem um, peça a um administrador para cadastrar o seu CPF na tela Equipe.</p>
         <Link className={`${primaryButton} self-start`} href={PageSelector.Admin}>
           Ir para o Dashboard
         </Link>

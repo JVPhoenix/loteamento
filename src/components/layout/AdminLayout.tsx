@@ -69,7 +69,10 @@ export default function AdminLayout({ children }: PropsWithChildren) {
           </Link>
           <AccountMenu
             className="lg:left-0 lg:right-auto"
-            links={[{ href: PageSelector.AdminProfile, label: "Meu perfil" }]}
+            links={[
+              { href: PageSelector.AdminProfile, label: "Meu perfil" },
+              { href: PageSelector.ClientArea, label: "Meus contratos" },
+            ]}
           />
         </div>
         <nav className="flex overflow-x-auto px-2 lg:mt-4 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-1 lg:overflow-y-auto">

@@ -87,8 +87,14 @@ export async function checkAvailable(tx: Prisma.TransactionClient, value: string
     throw new ConflictError(`Já existe alguém na equipe com este ${isCpf ? "CPF" : "login"}`);
   }
   if (taken || (isCpf && (await tx.clients.findFirst({ where: { cpf: clientCpf(value) } })))) {
-    throw new ConflictError("Este CPF é de um cliente. Use um nome de usuário.");
+    throw new ConflictError("Este CPF tem contrato. Só um administrador pode ligá-lo a um acesso, em Equipe, no botão CPF.");
   }
+}
+
+// Quem é da equipe também pode ter contrato, pelo CPF cadastrado no acesso
+export function contractsCpf(user: Users) {
+  const cpf = STAFF.includes(user.role as UserRoles) && user.cpf ? user.cpf : user.login;
+  return /^\d{11}$/.test(cpf) ? cpf : null;
 }
 
 // ENTRADA

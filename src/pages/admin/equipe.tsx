@@ -2,17 +2,19 @@ import { Loading } from "@/components/Loading";
 import { Card, Field, inputStyle, linkButton, Modal, PageTitle, primaryButton } from "@/components/ui";
 import { UserRoles } from "@/types";
 import { send } from "@/utils/request";
+import { maskCpf } from "@/utils/sale";
 import { useCallback, useEffect, useState } from "react";
 
 interface Member {
   login: string;
   name: string;
   role: UserRoles;
+  cpf: string | null;
   mustChange: boolean;
   self: boolean;
 }
 
-type Action = { type: "create" } | { type: "role" | "password" | "remove"; member: Member };
+type Action = { type: "create" } | { type: "role" | "cpf" | "password" | "remove"; member: Member };
 
 const roles = [
   { role: UserRoles.Admins, detail: "faz tudo" },
@@ -26,7 +28,7 @@ export default function AdminTeam() {
   const [team, setTeam] = useState<Member[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
-  const [form, setForm] = useState({ name: "", login: "", role: "", password: "" });
+  const [form, setForm] = useState({ name: "", login: "", role: "", cpf: "", password: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -40,7 +42,13 @@ export default function AdminTeam() {
   }, [load]);
 
   const open = (next: Action) => {
-    setForm({ name: "", login: "", role: next.type === "role" ? next.member.role : "", password: "" });
+    setForm({
+      name: "",
+      login: "",
+      role: next.type === "role" ? next.member.role : "",
+      cpf: next.type === "cpf" ? maskCpf(next.member.cpf ?? "") : "",
+      password: "",
+    });
     setError("");
     setAction(next);
   };
@@ -53,6 +61,8 @@ export default function AdminTeam() {
         ? await send("/api/equipe", "POST", form)
         : action.type === "role"
         ? await send("/api/equipe", "PUT", { login: action.member.login, role: form.role })
+        : action.type === "cpf"
+        ? await send("/api/equipe", "PUT", { login: action.member.login, cpf: form.cpf })
         : action.type === "password"
         ? await send("/api/equipe", "PUT", { login: action.member.login, password: form.password })
         : await send("/api/equipe", "DELETE", { login: action.member.login });
@@ -122,6 +132,9 @@ export default function AdminTeam() {
                     Trocar cargo
                   </button>
                 )}
+                <button type="button" className={rowButton} onClick={() => open({ type: "cpf", member })}>
+                  CPF
+                </button>
                 <button type="button" className={rowButton} onClick={() => open({ type: "password", member })}>
                   Nova senha
                 </button>
@@ -179,6 +192,32 @@ export default function AdminTeam() {
           <div className="flex flex-col gap-4">
             {role}
             <p className="text-sm text-gray-300">Vale na hora, sem a pessoa precisar entrar de novo.</p>
+          </div>
+        </Modal>
+      )}
+      {action?.type === "cpf" && (
+        <Modal
+          title={`CPF de ${action.member.name}`}
+          confirmLabel="Salvar"
+          onConfirm={confirm}
+          onClose={() => setAction(null)}
+          busy={busy}
+          error={error}
+        >
+          <div className="flex flex-col gap-4">
+            <Field label="CPF">
+              <input
+                className={inputStyle}
+                autoComplete="off"
+                inputMode="numeric"
+                value={form.cpf}
+                onChange={(e) => setForm({ ...form, cpf: maskCpf(e.target.value) })}
+              />
+            </Field>
+            <p className="text-sm text-gray-300">
+              Serve para entrar no site e para a pessoa ver os contratos dela. Confira bem o número: ela passa a ver todos os
+              contratos deste CPF, e o acesso de cliente dele deixa de valer.
+            </p>
           </div>
         </Modal>
       )}

@@ -27,6 +27,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
     ? [
         { href: PageSelector.Admin, label: "Dashboard" },
         { href: PageSelector.AdminProfile, label: "Meu perfil" },
+        { href: PageSelector.ClientArea, label: "Meus contratos" },
       ]
     : [{ href: PageSelector.ClientArea, label: "Meu contrato" }];
 

@@ -11,8 +11,7 @@ export default handler({
     await requireRole(req, MANAGERS);
     const login = digits(req.body?.cpf);
     if (login.length !== 11) throw new RequestError(400, "CPF inválido");
-    const user = await db.users.findUnique({ where: { login } });
-    if (user && user.role !== UserRoles.Users) {
+    if (await db.users.findFirst({ where: { OR: [{ login }, { cpf: login }], role: { not: UserRoles.Users } } })) {
       throw new RequestError(409, "Este CPF é de alguém da equipe. A senha é trocada na tela Equipe.");
     }
     await db.$transaction([
