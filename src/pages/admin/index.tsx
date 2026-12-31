@@ -69,8 +69,8 @@ export default function AdminHome() {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 p-4 md:p-6">
-      <PageTitle>Painel</PageTitle>
-      <h1 className="text-3xl font-bold text-yellow1">Início</h1>
+      <PageTitle>Dashboard</PageTitle>
+      <h1 className="text-3xl font-bold text-yellow1">Dashboard</h1>
 
       <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {totals.map(({ label, value }) => (

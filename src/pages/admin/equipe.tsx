@@ -8,15 +8,18 @@ interface Member {
   name: string;
   role: UserRoles;
   mustChange: boolean;
+  self: boolean;
 }
 
-type Action = { type: "create" } | { type: "password" | "remove"; member: Member };
+type Action = { type: "create" } | { type: "role" | "password" | "remove"; member: Member };
 
 const roles = [
   { role: UserRoles.Admins, detail: "faz tudo" },
   { role: UserRoles.Employee, detail: "vende, recebe e edita contratos" },
   { role: UserRoles.Sales, detail: "consulta, simula e reserva" },
 ];
+
+const rowButton = `${linkButton} min-h-11`;
 
 export default function AdminTeam() {
   const [team, setTeam] = useState<Member[] | null>(null);
@@ -36,7 +39,7 @@ export default function AdminTeam() {
   }, [load]);
 
   const open = (next: Action) => {
-    setForm({ name: "", login: "", role: "", password: "" });
+    setForm({ name: "", login: "", role: next.type === "role" ? next.member.role : "", password: "" });
     setError("");
     setAction(next);
   };
@@ -47,6 +50,8 @@ export default function AdminTeam() {
     const failure =
       action.type === "create"
         ? await send("/api/equipe", "POST", form)
+        : action.type === "role"
+        ? await send("/api/equipe", "PUT", { login: action.member.login, role: form.role })
         : action.type === "password"
         ? await send("/api/equipe", "PUT", { login: action.member.login, password: form.password })
         : await send("/api/equipe", "DELETE", { login: action.member.login });
@@ -65,6 +70,23 @@ export default function AdminTeam() {
         value={form.password}
         onChange={(e) => setForm({ ...form, password: e.target.value })}
       />
+    </Field>
+  );
+
+  const role = (
+    <Field label="Cargo">
+      <select
+        className={inputStyle}
+        value={form.role}
+        onChange={(e) => setForm({ ...form, role: e.target.value })}
+      >
+        <option value="">Selecione...</option>
+        {roles.map(({ role, detail }) => (
+          <option key={role} value={role}>
+            {role}: {detail}
+          </option>
+        ))}
+      </select>
     </Field>
   );
 
@@ -93,13 +115,20 @@ export default function AdminTeam() {
                   {member.mustChange && " · ainda com a senha provisória"}
                 </span>
               </span>
-              <span className="flex gap-4">
-                <button type="button" className={linkButton} onClick={() => open({ type: "password", member })}>
+              <span className="flex flex-wrap gap-x-4">
+                {!member.self && (
+                  <button type="button" className={rowButton} onClick={() => open({ type: "role", member })}>
+                    Trocar cargo
+                  </button>
+                )}
+                <button type="button" className={rowButton} onClick={() => open({ type: "password", member })}>
                   Nova senha
                 </button>
-                <button type="button" className={linkButton} onClick={() => open({ type: "remove", member })}>
-                  Remover
-                </button>
+                {!member.self && (
+                  <button type="button" className={rowButton} onClick={() => open({ type: "remove", member })}>
+                    Remover
+                  </button>
+                )}
               </span>
             </li>
           ))}
@@ -132,21 +161,23 @@ export default function AdminTeam() {
                 onChange={(e) => setForm({ ...form, login: e.target.value })}
               />
             </Field>
-            <Field label="Cargo">
-              <select
-                className={inputStyle}
-                value={form.role}
-                onChange={(e) => setForm({ ...form, role: e.target.value })}
-              >
-                <option value="">Selecione...</option>
-                {roles.map(({ role, detail }) => (
-                  <option key={role} value={role}>
-                    {role}: {detail}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            {role}
             {password}
+          </div>
+        </Modal>
+      )}
+      {action?.type === "role" && (
+        <Modal
+          title={`Cargo de ${action.member.name}`}
+          confirmLabel="Salvar"
+          onConfirm={confirm}
+          onClose={() => setAction(null)}
+          busy={busy}
+          error={error}
+        >
+          <div className="flex flex-col gap-4">
+            {role}
+            <p className="text-sm text-gray-300">Vale na hora, sem a pessoa precisar entrar de novo.</p>
           </div>
         </Modal>
       )}

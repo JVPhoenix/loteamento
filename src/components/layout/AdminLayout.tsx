@@ -10,7 +10,8 @@ import { linkButton } from "../ui";
 import AccountMenu from "./AccountMenu";
 
 const pages = [
-  { href: PageSelector.Admin, label: "Início" },
+  { href: PageSelector.Home, label: "Início" }, // página inicial do site
+  { href: PageSelector.Admin, label: "Dashboard" },
   { href: PageSelector.AdminClients, label: "Clientes" },
   { href: PageSelector.AdminLotes, label: "Lotes" },
   { href: PageSelector.AdminSale, label: "Nova venda", managersOnly: true },
@@ -49,15 +50,12 @@ export default function AdminLayout({ children }: PropsWithChildren) {
     <div className="flex min-h-screen flex-col bg-paper text-white lg:flex-row">
       <aside className="flex flex-col bg-black text-white lg:sticky lg:top-0 lg:h-screen lg:w-56 lg:shrink-0 lg:py-4">
         <div className="flex items-center justify-between px-4 py-2 lg:flex-col lg:items-start lg:gap-2">
-          <Link href={PageSelector.Admin} title="Início do painel">
+          <Link href={PageSelector.Home} title="Ir para o site">
             <Image src="/logoLoteamento.png" alt="Loteamento R. Martins" width={130} height={52} priority />
           </Link>
           <AccountMenu
             className="lg:left-0 lg:right-auto"
-            links={[
-              { href: PageSelector.AdminProfile, label: "Meu perfil" },
-              { href: PageSelector.Home, label: "Ver o site" },
-            ]}
+            links={[{ href: PageSelector.AdminProfile, label: "Meu perfil" }]}
           />
         </div>
         <nav className="flex overflow-x-auto px-2 lg:mt-4 lg:flex-col lg:gap-1">

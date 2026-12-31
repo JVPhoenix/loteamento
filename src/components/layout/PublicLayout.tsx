@@ -25,7 +25,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
 
   const account = isStaff
     ? [
-        { href: PageSelector.Admin, label: "Painel" },
+        { href: PageSelector.Admin, label: "Dashboard" },
         { href: PageSelector.AdminProfile, label: "Meu perfil" },
       ]
     : [{ href: PageSelector.ClientArea, label: "Meu contrato" }];

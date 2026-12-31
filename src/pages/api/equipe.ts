@@ -17,12 +17,13 @@ function readPassword(password: unknown, login: string) {
 
 export default handler({
   GET: async (req) => {
-    await admin(req);
-    return db.users.findMany({
+    const user = await admin(req);
+    const team = await db.users.findMany({
       where: { role: { in: STAFF } },
       select: { login: true, name: true, role: true, mustChange: true },
       orderBy: { name: "asc" },
     });
+    return team.map((member) => ({ ...member, self: member.login === user.login }));
   },
 
   POST: async (req) => {
@@ -35,10 +36,19 @@ export default handler({
     await db.users.create({ data: { login, name, role, password: await readPassword(req.body.password, login) } });
   },
 
-  // Nova senha provisória
+  // Novo cargo ou nova senha provisória
   PUT: async (req) => {
-    await admin(req);
+    const user = await admin(req);
     const login = readLogin(req.body);
+    const { role } = req.body;
+    if (role !== undefined) {
+      if (!STAFF.includes(role)) throw new RequestError(400, "Escolha o cargo");
+      // Assim sempre sobra um administrador
+      if (login === user.login) throw new ConflictError("Você não pode mudar o próprio cargo");
+      const { count } = await db.users.updateMany({ where: { login, role: { in: STAFF } }, data: { role } });
+      if (!count) throw new RequestError(404, "Pessoa não encontrada");
+      return;
+    }
     const password = await readPassword(req.body.password, login);
     const { count } = await db.users.updateMany({
       where: { login, role: { in: STAFF } },
