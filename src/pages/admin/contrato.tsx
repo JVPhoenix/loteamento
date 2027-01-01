@@ -14,53 +14,27 @@ import { useClientsData } from "@/context/ClientsDataContext";
 import { ClientsDataInterface, PageSelector } from "@/types";
 import {
   ContractForm,
-  ContractTemplate,
   paymentTerms,
   shortDate,
   totalArea,
 } from "@/utils/contractDocument";
+import { loadFile, loadTemplate, savePdf, todayIso } from "@/utils/pdfFiles";
 import { FileDown, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useState } from "react";
 
-const today = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
-};
 const terms = (date: string) => `com vencimento em ${shortDate(date)}`;
-
-async function loadTemplate(phase: number): Promise<ContractTemplate> {
-  const response = await fetch(`/api/contrato?etapa=${phase}`);
-  const data = await response.json().catch(() => null);
-  if (!response.ok || !data) throw new Error(data?.message || "Não foi possível carregar o modelo do contrato");
-  return data;
-}
-
-async function loadFont(name: string): Promise<ArrayBuffer> {
-  const response = await fetch(`/contrato/${name}.ttf`);
-  if (!response.ok) throw new Error("Não foi possível carregar as letras do contrato");
-  return response.arrayBuffer();
-}
-
-function save(bytes: Uint8Array, name: string) {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
 
 function ContractPage({ client }: { client: ClientsDataInterface }) {
   const [form, setForm] = useState<ContractForm>(() => ({
-    date: today(),
+    date: todayIso(),
     street: client.details?.street ?? "",
     area: totalArea(client.dimension, client.lote),
     nationality: client.details?.nationality ?? "brasileiro(a)",
     job: client.details?.job ?? "",
     document: client.details?.document ?? "",
-    entranceTerms: terms(today()),
+    entranceTerms: terms(todayIso()),
     secondName: client.details?.secondName ?? "",
     secondDetails: client.details?.secondDetails ?? "",
   }));
@@ -94,16 +68,16 @@ function ContractPage({ client }: { client: ClientsDataInterface }) {
       // O gerador de PDF é grande e só é carregado aqui
       const [template, regular, bold, serif, { createContractPdf }] = await Promise.all([
         loadTemplate(client.phase),
-        loadFont("arimo"),
-        loadFont("arimo-bold"),
-        loadFont("tinos"),
+        loadFile("arimo.ttf"),
+        loadFile("arimo-bold.ttf"),
+        loadFile("tinos.ttf"),
         import("@/utils/contractPdf"),
       ]);
       const pdf = await createContractPdf(template, client, form, { regular, bold, serif });
       const { nationality, job, document, street, secondName, secondDetails } = form;
       const details = { nationality, job, document, street, secondName, secondDetails };
       const failure = await saveClient({ id: client.id, details });
-      save(pdf, `Contrato ${client.contractNumber}.pdf`);
+      savePdf(pdf, `Contrato ${client.contractNumber}.pdf`);
       if (failure) setError(`O PDF foi gerado, mas os dados não ficaram salvos no cadastro: ${failure}`);
     } catch (failure) {
       console.error(failure);

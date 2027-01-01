@@ -7,6 +7,12 @@ export interface ContractBlock {
   text: string; // **negrito**
 }
 
+// Quem assina o recibo de quitação
+export interface SettlementSigner {
+  name: string;
+  description: string; // vem depois do nome: nacionalidade, CPF, endereço e cargo
+}
+
 // Partes fixas do contrato, guardadas no banco
 export interface ContractTemplate {
   seller: { name: string; description: string };
@@ -15,7 +21,11 @@ export interface ContractTemplate {
   acceptance: ContractBlock[];
   pages: string; // PDF do Word em base64: folha em branco com cabeçalho, cláusulas e anexo
   signature: { date: number; buyer: number }; // alturas na última folha das cláusulas
+  settlement?: SettlementSigner;
 }
+
+// O que a tela do recibo de quitação pede
+export type SettlementForm = Pick<ContractForm, "date" | "nationality" | "job" | "document">;
 
 // O que a tela de gerar contrato pede. Parte fica salva no cadastro, em "details"
 export interface ContractForm {
@@ -49,7 +59,7 @@ export const cleanDetails = (details: ContractDetails): ContractDetails =>
 export type ContractClient = Pick<
   ClientsDataInterface,
   | "name" | "cpf" | "birth" | "address" | "phone" | "contractNumber" | "phase" | "lote" | "dimension"
-  | "price" | "entrance" | "plan" | "startDate" | "paymentList" | "rules"
+  | "price" | "entrance" | "plan" | "startDate" | "paymentList" | "rules" | "details"
 >;
 
 const BLANK = "____________________"; // para completar à caneta
@@ -143,6 +153,27 @@ export function buyerText(client: ContractClient, form: ContractForm) {
   return `**1) ${client.name.toUpperCase()}**, nascido(a) em ${client.birth.replaceAll("-", "/")}, ${orBlank(form.nationality)}, ${orBlank(form.job)}, portador(a) do ${document}CPF/MF ${client.cpf} e residente(s) e domiciliado(s) à ${client.address}. Telefone contato: ${client.phone}.`;
 }
 
+const unitOf = (groups: LoteGroup[]) =>
+  groups.map(({ block, lotes }) => (block ? `${lotes}** da **QUADRA ${block}` : lotes)).join("; ");
+
+// Texto do recibo de quitação, igual ao modelo. **negrito** ~~letra menor~~
+export function settlementText(signer: SettlementSigner, client: ContractClient, form: SettlementForm) {
+  // "nascido" ou "nascida" pela nacionalidade. Sem ela, fica "nascido(a)", como no contrato.
+  const ending = form.nationality.trim().match(/[oa]$/i)?.[0].toLowerCase() ?? "o(a)";
+  const document = form.document.trim() ? `${form.document.trim().replace(/^(RG|CNH)\s+/i, "$1: ")} e ` : "";
+  const second = client.details?.secondName?.trim().toUpperCase();
+  const buyers = [
+    `**${client.name.trim().toUpperCase()}**, nascid${ending} em ${client.birth.replaceAll("-", "/")}, ${orBlank(form.nationality)}, ${orBlank(form.job)}, portador${ending === "o" ? "" : ending === "a" ? "a" : "(a)"} do ${document}CPF/MF ${client.cpf}, residente e domiciliad${ending} à ${client.address}`,
+    ...(second ? [`**${second}**, ${orBlank(client.details?.secondDetails ?? "")}`] : []),
+  ].map((text) => text.trim().replace(/\.$/, ""));
+  return [
+    `Eu, **${signer.name},** ${signer.description},`,
+    `**ATESTO QUE** ~~o imóvel objeto do presente no~~ **CONTRATO Nº: ${client.contractNumber},**`,
+    `~~**UNIDADE(S) ${unitOf(groupLotes(client.lote))},** conforme memorial descritivo~~**,** presentes na ${client.phase}ª fase`,
+    `do Loteamento R. Martins**, ENCONTRA-SE QUITADO,** tendo como comprador(a) ${buyers.join("; e ")}.`,
+  ].join(" ");
+}
+
 // Endereço e unidades, como saem no quadro resumo
 export function unitText(client: ContractClient, form: ContractForm) {
   const groups = groupLotes(client.lote);
@@ -153,7 +184,7 @@ export function unitText(client: ContractClient, form: ContractForm) {
     .join(", ");
   return {
     address: `${orBlank(form.street).toUpperCase()}, S/N, ${codes}, BAIRRO NOVENTA, COCAL – PI.`,
-    unit: groups.map(({ block, lotes }) => (block ? `${lotes}** da **QUADRA ${block}` : lotes)).join("; "),
+    unit: unitOf(groups),
   };
 }
 

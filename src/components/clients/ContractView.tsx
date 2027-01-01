@@ -1,5 +1,5 @@
 import { ClientsDataInterface } from "@/types";
-import { ClientStatus, clientStatus, sortPayments, statusLabels } from "@/utils/client";
+import { ClientStatus, clientStatus, digitalFile, sortPayments, statusLabels } from "@/utils/client";
 import {
   debtBalance,
   describeRules,
@@ -132,7 +132,7 @@ export default function ContractView(props: ContractViewInterface) {
               </>
             )}
           </dl>
-          {/^https?:\/\//.test(client.digitalContract) && (
+          {digitalFile(client.digitalContract) && (
             <a className={secondaryButton} href={client.digitalContract} target="_blank" rel="noreferrer">
               <ExternalLink size={18} /> Abrir contrato digital
             </a>

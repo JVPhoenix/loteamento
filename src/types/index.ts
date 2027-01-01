@@ -65,6 +65,7 @@ export interface ClientsDataInterface {
   address: string;
   phone: string;
   digitalContract: string;
+  digitalSettlement?: string | null; // só a equipe recebe
   contractNumber: string;
   phase: number;
   lote: string;

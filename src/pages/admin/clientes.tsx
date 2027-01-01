@@ -1,10 +1,13 @@
 import ClientDetails from "@/components/clients/ClientDetails";
 import { StatusBadge } from "@/components/clients/ContractView";
-import { Field, inputStyle, PageTitle, smallButton } from "@/components/ui";
+import { Field, iconButton, inputStyle, money, PageTitle, smallButton } from "@/components/ui";
 import { useClientsData } from "@/context/ClientsDataContext";
+import { useSession } from "@/context/SessionContext";
 import { PageSelector } from "@/types";
+import { chargeLink } from "@/utils/charge";
 import { ClientStatus, clientStatus, searchable, statusLabels } from "@/utils/client";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { overdueAmount, overdueInstallments } from "@/utils/contract";
+import { ArrowLeft, ChevronRight, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useState } from "react";
@@ -13,6 +16,7 @@ const statuses = Object.keys(statusLabels) as ClientStatus[];
 
 export default function AdminClients() {
   const { clientsData, failed } = useClientsData();
+  const { isManager } = useSession();
   const { query, replace } = useRouter();
   const [search, setSearch] = useState("");
   const [phase, setPhase] = useState("");
@@ -91,23 +95,44 @@ export default function AdminClients() {
       </p>
 
       <ul className="overflow-hidden rounded-xl border border-line bg-surface empty:hidden">
-        {clients.map(({ client, status }) => (
-          <li key={client.id} className="border-b border-line last:border-0">
-            <Link
-              href={`${PageSelector.AdminClients}?cliente=${client.id}${situation && `&situacao=${situation}`}`}
-              className="flex items-center justify-between gap-4 p-4 hover:bg-paper"
-            >
-              <span className="min-w-0 flex-1">
-                <b className="block font-semibold">{client.name}</b>
-                <span className="text-sm text-gray-300">
-                  {client.lote} · {client.phase}ª etapa · {client.contractNumber}
+        {clients.map(({ client, status }) => {
+          const overdue = status === "atrasado" ? overdueInstallments(client) : 0;
+          const charge = isManager && chargeLink(client);
+          return (
+            <li key={client.id} className="flex items-center border-b border-line last:border-0 hover:bg-paper">
+              <Link
+                href={`${PageSelector.AdminClients}?cliente=${client.id}${situation && `&situacao=${situation}`}`}
+                className="flex min-w-0 flex-1 items-center justify-between gap-4 p-4"
+              >
+                <span className="min-w-0 flex-1">
+                  <b className="block font-semibold">{client.name}</b>
+                  <span className="text-sm text-gray-300">
+                    {client.lote} · {client.phase}ª etapa · {client.contractNumber}
+                  </span>
+                  {overdue > 0 && (
+                    <span className="block text-sm">
+                      {overdue} {overdue === 1 ? "parcela" : "parcelas"} · {money(overdueAmount(client))} em atraso
+                    </span>
+                  )}
                 </span>
-              </span>
-              <StatusBadge status={status} />
-              <ChevronRight size={18} aria-hidden="true" className="hidden shrink-0 text-gray-400 sm:block" />
-            </Link>
-          </li>
-        ))}
+                <StatusBadge status={status} />
+                <ChevronRight size={18} aria-hidden="true" className="hidden shrink-0 text-gray-400 sm:block" />
+              </Link>
+              {charge && (
+                <a
+                  className={`${iconButton} mr-4`}
+                  href={charge}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Cobrar pelo WhatsApp"
+                  aria-label={`Cobrar ${client.name} pelo WhatsApp`}
+                >
+                  <MessageCircle size={18} />
+                </a>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

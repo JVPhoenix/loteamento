@@ -34,6 +34,7 @@ import {
   startDateFromFirstInstallment,
 } from "@/utils/contract";
 import { maskContractNumber, maskCpf, maskPhone, nextContractNumber, Sale, saleErrors, SaleErrors } from "@/utils/sale";
+import { digitalFile } from "@/utils/client";
 import { send } from "@/utils/request";
 import { FileDown, Plus, X } from "lucide-react";
 import Link from "next/link";
@@ -197,7 +198,7 @@ export default function NewSale() {
           números.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          {created && (
+          {created && !digitalFile(created.digitalContract) && (
             <Link className={primaryButton} href={`${PageSelector.AdminContract}?id=${created.id}`}>
               <FileDown size={18} /> Gerar contrato em PDF
             </Link>

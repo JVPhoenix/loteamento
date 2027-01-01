@@ -1,5 +1,5 @@
 import fontkit from "@pdf-lib/fontkit";
-import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { PDFDocument, rgb, type PDFPage } from "pdf-lib";
 import {
   annexFields,
   buyerText,
@@ -10,6 +10,7 @@ import {
   signatureDate,
   unitText,
 } from "./contractDocument.ts";
+import { textTools, type Paragraph } from "./pdfText.ts";
 
 // Refaz no PDF o quadro resumo do modelo em Word. As cláusulas e o anexo são as próprias
 // páginas que o Word gerou (template.pages), e aqui só recebem os campos do cliente.
@@ -27,31 +28,9 @@ const BORDER = 0.48;
 const LEFT = 63.78; // borda esquerda da tabela
 const RIGHT = 562.26;
 const PADDING = 5.64;
-const TAB = 35.42;
 const TOP = 78.24;
 const BOTTOM = 730.2;
 const LINE = { single: 13.8, normal: 14.25, wide: 14.4, loose: 14.9 }; // alturas de linha do modelo
-
-interface Word {
-  parts: { text: string; bold: boolean }[];
-  width: number;
-  space: boolean; // vem espaço depois
-}
-interface Line {
-  words: Word[];
-  x: number;
-  gap: number;
-  label?: string; // marcador antes do texto, "a)"
-  height: number;
-  keep?: boolean; // não separar da linha seguinte
-}
-interface Paragraph {
-  text: string; // **negrito**
-  label?: string;
-  line: number;
-  after?: number;
-  align?: "left" | "justify";
-}
 
 export async function createContractPdf(
   template: ContractTemplate,
@@ -66,97 +45,7 @@ export async function createContractPdf(
   const embed = (bytes: ArrayBuffer | Uint8Array) =>
     pdf.embedFont(bytes, { subset: true, features: { liga: false, kern: false } });
   const [regular, bold, serif] = await Promise.all([fonts.regular, fonts.bold, fonts.serif].map(embed));
-  const space = regular.widthOfTextAtSize(" ", SIZE);
-
-  const draw = (page: PDFPage, text: string, x: number, y: number, font: PDFFont, size = SIZE, color = 0) =>
-    page.drawText(text, { x, y: page.getHeight() - y, font, size, color: rgb(color, color, color) });
-  const center = (page: PDFPage, text: string, middle: number, y: number, font: PDFFont, size = SIZE) =>
-    draw(page, text, middle - font.widthOfTextAtSize(text, size) / 2, y, font, size);
-  const right = (page: PDFPage, text: string, end: number, y: number, font: PDFFont) =>
-    draw(page, text, end - font.widthOfTextAtSize(text, SIZE), y, font);
-
-  // TEXTO
-
-  // Quebra depois de espaço e depois de hífen, como o Word
-  const split = (text: string): Word[] => {
-    const words: Word[] = [];
-    let current: Word = { parts: [], width: 0, space: false };
-    const close = (spaced: boolean) => {
-      if (current.parts.length) words.push({ ...current, space: spaced });
-      current = { parts: [], width: 0, space: false };
-    };
-    text.split("**").forEach((run, index) => {
-      const isBold = index % 2 === 1;
-      for (const piece of run.match(/\s+|[^\s-]*-+|[^\s-]+/g) ?? []) {
-        if (/^\s/.test(piece)) {
-          if (current.parts.length) close(true);
-          else if (words.length) words[words.length - 1].space = true;
-          continue;
-        }
-        const width = (isBold ? bold : regular).widthOfTextAtSize(piece, SIZE);
-        current.parts.push({ text: piece, bold: isBold });
-        current.width += width;
-        if (piece.endsWith("-")) close(false);
-      }
-    });
-    close(false);
-    return words;
-  };
-
-  const layout = ({ text, label, line, after = 0, align = "justify" }: Paragraph, x: number, width: number) => {
-    const lines: Line[] = [];
-    const words = split(text);
-    let start = label ? TAB : 0;
-    let row: Word[] = [];
-    let used = 0; // com os espaços entre as palavras
-    const spacesIn = (list: Word[]) => list.slice(0, -1).filter((word) => word.space).length;
-    const close = (last: boolean) => {
-      const spaces = spacesIn(row);
-      const free = width - start - used;
-      const gap = space + (align === "justify" && spaces && (!last || free < 0) ? free / spaces : 0);
-      lines.push({ words: row, x: x + start, gap, height: line });
-      start = 0;
-      row = [];
-      used = 0;
-    };
-    // O Word aperta os espaços em até 25% para caber mais uma palavra, se isso
-    // mexer neles menos da metade do que esticar a linha sem ela. Medido nos contratos.
-    const squeezes = (over: number) => {
-      const before = spacesIn(row) * space;
-      const after = (spacesIn(row) + (row[row.length - 1].space ? 1 : 0)) * space;
-      const squeeze = over / after;
-      return squeeze <= 0.25 && (width - start - used) / before > 2 * squeeze;
-    };
-    for (const word of words) {
-      const extra = row.length && row[row.length - 1].space ? space : 0;
-      const over = used + extra + word.width - (width - start);
-      if (row.length && over > 0.05 && !(align === "justify" && squeezes(over))) close(false);
-      used += (row.length && row[row.length - 1].space ? space : 0) + word.width;
-      row.push(word);
-    }
-    close(true);
-    if (label) lines[0].label = label;
-    // Uma linha sozinha não fica no fim nem no começo da folha
-    if (lines.length > 1) {
-      lines[0].keep = true;
-      lines[lines.length - 2].keep = true;
-    }
-    lines[lines.length - 1].height += after;
-    return lines;
-  };
-
-  const drawLine = (page: PDFPage, { words, x, gap, label }: Line, y: number) => {
-    if (label) draw(page, label.replaceAll("**", ""), x - TAB, y, label.startsWith("**") ? bold : regular);
-    let left = x;
-    for (const word of words) {
-      for (const { text, bold: strong } of word.parts) {
-        const font = strong ? bold : regular;
-        draw(page, text, left, y, font);
-        left += font.widthOfTextAtSize(text, SIZE);
-      }
-      if (word.space) left += gap;
-    }
-  };
+  const { draw, center, right, layout, drawLine } = textTools(regular, bold);
 
   // TABELA
 

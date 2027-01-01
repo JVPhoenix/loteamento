@@ -1,9 +1,7 @@
 import type { LotesDataInterface } from "@/types";
+import { plainMoney as money, whatsappLink } from "./whatsapp.ts";
 
 const WHATSAPP_NUMBER = "558699984071"; // o mesmo do link em contacts.ts, que não aceita mensagem pronta
-
-const money = (value: number) =>
-  value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\s/g, " ");
 
 type InterestLote = Pick<LotesDataInterface, "label" | "size" | "price" | "phase">;
 
@@ -25,4 +23,4 @@ export function interestMessage(lotes: InterestLote[], plan: number) {
 }
 
 export const interestLink = (lotes: InterestLote[], plan: number) =>
-  `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(interestMessage(lotes, plan))}`;
+  whatsappLink(WHATSAPP_NUMBER, interestMessage(lotes, plan));

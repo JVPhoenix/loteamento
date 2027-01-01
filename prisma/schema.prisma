@@ -69,6 +69,7 @@ model Clients {
   address         String
   phone           String
   digitalContract String   @default("")
+  digitalSettlement String? // link do recibo de quitação
   contractNumber  String
   phase           Int
   lote            String

@@ -1,17 +1,20 @@
 import { isRealDate, parseDate } from "./payment.ts";
 
 // Dados do cliente que podem ser mudados depois da venda. Valor, plano e parcelas não entram aqui.
-export const personFields = ["name", "cpf", "birth", "phone", "address", "digitalContract"] as const;
+export const saleFields = ["name", "cpf", "birth", "phone", "address", "digitalContract"] as const; // pedidos já na venda
+export const personFields = [...saleFields, "digitalSettlement"] as const;
 export const personDetails = ["nationality", "job", "document", "secondName", "secondDetails"] as const;
 type PersonField = (typeof personFields)[number];
 export type PersonKey = PersonField | (typeof personDetails)[number];
 export type PersonChange = Partial<Record<PersonKey, string>>; // só o que mudou
 
 // Valem só para o contrato em que estão. Os outros são da pessoa, e podem ir para todos os contratos dela.
-export const contractOnlyFields: PersonKey[] = ["digitalContract", "secondName", "secondDetails"];
+export const contractOnlyFields: PersonKey[] = ["digitalContract", "digitalSettlement", "secondName", "secondDetails"];
 
 const isText = (value: unknown) => typeof value === "string" && value.trim() !== "" && value.length <= 300;
 const matches = (value: unknown, format: RegExp) => typeof value === "string" && format.test(value);
+const linkCheck = (value: unknown) =>
+  !value || matches(value, /^https?:\/\/\S+$/) ? "" : "O link precisa começar com https://";
 
 // Cada uma devolve "" quando o valor serve, ou a mensagem para mostrar
 export const personChecks: Record<PersonField, (value: unknown) => string> = {
@@ -22,8 +25,8 @@ export const personChecks: Record<PersonField, (value: unknown) => string> = {
     isRealDate(value, 1900) && parseDate(value) < new Date() ? "" : "Informe uma data de nascimento válida",
   phone: (value) => (matches(value, /^\(\d{2}\) \d{4,5}-\d{4}$/) ? "" : "Telefone incompleto"),
   address: (value) => (isText(value) ? "" : "Informe o endereço"),
-  digitalContract: (value) =>
-    !value || matches(value, /^https?:\/\/\S+$/) ? "" : "O link precisa começar com https://",
+  digitalContract: linkCheck,
+  digitalSettlement: linkCheck,
 };
 
 export type PersonErrors = Partial<Record<PersonKey, string>>;

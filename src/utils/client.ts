@@ -24,6 +24,9 @@ export const statusLabels: Record<ClientStatus, string> = {
   regular: "Em dia",
 };
 
+// Contrato ou recibo que já está guardado em arquivo. "" se não houver.
+export const digitalFile = (link?: string | null) => (link && /^https?:\/\//.test(link) ? link : "");
+
 // Para buscar sem se importar com acentos, maiúsculas e pontuação
 export const searchable = (text: string) =>
   text

@@ -33,7 +33,7 @@ Sooo, that's all, thanks for reading!
 | **Visitors** | See the lots on the map, check which ones are available, see photos and get in touch |
 | **Clients** | Log in and follow their own contract: installments, payments and balance |
 | **Sales** | Look up clients, simulate a purchase and reserve lots |
-| **Employees** | Register sales and payments, edit contracts, create the contract PDF and control the costs |
+| **Employees** | Register sales and payments, edit contracts, create the contract and settlement receipt PDFs, message late clients on WhatsApp and control the costs |
 | **Administrators** | Everything above, plus managing the team's access |
 
 The panel also has a dashboard with charts of what was received, what is late and the profit of each month.

@@ -1,5 +1,6 @@
 import { useClientsData } from "@/context/ClientsDataContext";
 import { ClientsDataInterface } from "@/types";
+import { isPaidOff } from "@/utils/contract";
 import { digits } from "@/utils/login";
 import {
   contractOnlyFields,
@@ -23,6 +24,7 @@ const toForm = ({ details, ...client }: ClientsDataInterface): Required<PersonCh
   phone: client.phone,
   address: client.address,
   digitalContract: client.digitalContract ?? "",
+  digitalSettlement: client.digitalSettlement ?? "",
   nationality: details?.nationality ?? "",
   job: details?.job ?? "",
   document: details?.document ?? "",
@@ -99,6 +101,8 @@ export default function PersonModal({ client, onClose }: { client: ClientsDataIn
         </div>
         {field("address", "Endereço")}
         {field("digitalContract", "Link do contrato digital", { inputMode: "url", placeholder: "https://" })}
+        {(isPaidOff(client) || saved.digitalSettlement) &&
+          field("digitalSettlement", "Link do recibo de quitação", { inputMode: "url", placeholder: "https://" })}
         <Disclosure label="Segundo comprador" open={!!saved.secondName}>
           <div className="flex flex-col gap-4">
             {field("secondName", "Nome completo do 2º comprador")}
@@ -120,8 +124,7 @@ export default function PersonModal({ client, onClose }: { client: ClientsDataIn
               onChange={setEveryContract}
             />
             <p className="mt-1 pl-7 text-sm text-gray-300">
-              {others.map(({ contractNumber }) => contractNumber).join(", ")}. O link do contrato e o segundo comprador mudam
-              só neste.
+              {others.map(({ contractNumber }) => contractNumber).join(", ")}. Os links e o segundo comprador mudam só neste.
             </p>
           </div>
         )}

@@ -4,7 +4,7 @@ import { personChange, personErrors, type PersonChange } from "./person.ts";
 
 const form: Required<PersonChange> = {
   name: "Cliente Teste", cpf: "000.000.000-00", birth: "01-01-1990", phone: "(00) 0000", address: "Rua A",
-  digitalContract: "", nationality: "", job: "", document: "", secondName: "", secondDetails: "",
+  digitalContract: "", digitalSettlement: "", nationality: "", job: "", document: "", secondName: "", secondDetails: "",
 };
 
 test("só o que mudou é enviado, sem espaços sobrando", () => {

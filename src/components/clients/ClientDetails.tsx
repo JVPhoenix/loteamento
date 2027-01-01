@@ -1,12 +1,25 @@
 import { useClientsData } from "@/context/ClientsDataContext";
 import { useSession } from "@/context/SessionContext";
 import { ClientsDataInterface, PageSelector } from "@/types";
-import { paymentListToSave, sortPayments } from "@/utils/client";
+import { chargeLink } from "@/utils/charge";
+import { digitalFile, paymentListToSave, sortPayments } from "@/utils/client";
 import { cleanRules, ContractRules, isPaidOff, isValidRules } from "@/utils/contract";
 import { paymentDateError } from "@/utils/payment";
 import { receiptOfPayments } from "@/utils/receipts";
 import { send } from "@/utils/request";
-import { Banknote, CircleX, FileDown, KeyRound, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import {
+  Banknote,
+  CircleX,
+  ExternalLink,
+  FileCheck,
+  FileDown,
+  KeyRound,
+  MessageCircle,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { twMerge } from "tailwind-merge";
@@ -26,9 +39,10 @@ import ContractView from "./ContractView";
 import HistoryCard from "./HistoryCard";
 import PaymentModal from "./PaymentModal";
 import PersonModal from "./PersonModal";
+import SettlementModal from "./SettlementModal";
 
 type Action =
-  | { type: "pay" | "person" | "access" | "obs" | "rules" | "close" | "reopen" }
+  | { type: "pay" | "person" | "access" | "obs" | "rules" | "settlement" | "close" | "reopen" }
   | { type: "editPayment" | "removePayment" | "editReceipt" | "removeReceipt"; index: number };
 
 const toIso = (date: string) => date.split("-").reverse().join("-");
@@ -38,6 +52,8 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
   const { saveClient, sendPayment } = useClientsData();
   const { isManager, isAdmin } = useSession();
   const payments = sortPayments(client.paymentList);
+  const charge = chargeLink(client);
+  const settlement = digitalFile(client.digitalSettlement);
 
   const [action, setAction] = useState<Action | null>(null);
   const [date, setDate] = useState("");
@@ -134,9 +150,28 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
                   <Banknote size={18} /> Registrar pagamento
                 </button>
               )}
-              <Link className={secondaryButton} href={`${PageSelector.AdminContract}?id=${client.id}`}>
-                <FileDown size={18} /> Gerar contrato em PDF
-              </Link>
+              {charge && (
+                <a className={secondaryButton} href={charge} target="_blank" rel="noreferrer">
+                  <MessageCircle size={18} /> Cobrar pelo WhatsApp
+                </a>
+              )}
+              {/* Documento que já está guardado em arquivo não é gerado de novo */}
+              {!digitalFile(client.digitalContract) && (
+                <Link className={secondaryButton} href={`${PageSelector.AdminContract}?id=${client.id}`}>
+                  <FileDown size={18} /> Gerar contrato em PDF
+                </Link>
+              )}
+              {settlement ? (
+                <a className={secondaryButton} href={settlement} target="_blank" rel="noreferrer">
+                  <ExternalLink size={18} /> Abrir recibo de quitação
+                </a>
+              ) : (
+                isPaidOff(client) && (
+                  <button type="button" className={secondaryButton} onClick={() => open({ type: "settlement" })}>
+                    <FileCheck size={18} /> Gerar recibo de quitação
+                  </button>
+                )
+              )}
               <button type="button" className={secondaryButton} onClick={() => open({ type: "access" })}>
                 <KeyRound size={18} /> Cliente esqueceu a senha
               </button>
@@ -201,6 +236,7 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
       {isManager && <HistoryCard client={client} />}
 
       {action?.type === "person" && <PersonModal client={client} onClose={() => setAction(null)} />}
+      {action?.type === "settlement" && <SettlementModal client={client} onClose={() => setAction(null)} />}
       {action?.type === "pay" && <PaymentModal client={client} onClose={() => setAction(null)} />}
       {action?.type === "editReceipt" && (
         <PaymentModal client={client} receipt={action.index} onClose={() => setAction(null)} />

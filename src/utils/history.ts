@@ -22,6 +22,7 @@ export interface TrackedContract
     "name" | "cpf" | "birth" | "phone" | "address" | "digitalContract" | "paymentList"
   > {
   status: boolean | null;
+  digitalSettlement?: string | null;
   obs?: string | null;
   rules?: ContractRules | null;
   details?: ContractDetails | null;
@@ -41,6 +42,7 @@ const single: [string, (contract: TrackedContract) => string | null | undefined]
   ["Telefone", ({ phone }) => phone],
   ["Endereço", ({ address }) => address],
   ["Contrato digital", ({ digitalContract }) => digitalContract],
+  ["Recibo de quitação digital", ({ digitalSettlement }) => digitalSettlement],
   ["Nacionalidade", ({ details }) => details?.nationality],
   ["Profissão", ({ details }) => details?.job],
   ["Documento", ({ details }) => details?.document],

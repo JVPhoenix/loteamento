@@ -1,5 +1,5 @@
 import { cleanRules, isValidRules, type ContractRules } from "./contract.ts";
-import { personChecks, personFields } from "./person.ts";
+import { personChecks, saleFields } from "./person.ts";
 
 // Dados de uma venda. Etapa, lote e dimensão são preenchidos pela API a partir dos lotes escolhidos.
 export interface SaleClient {
@@ -65,7 +65,7 @@ const isStartDate = (date: unknown) => matches(date, /^(0[1-9]|[12]\d|3[01])-(0[
 export function saleErrors({ loteIds, client }: Sale): SaleErrors {
   const errors: SaleErrors = {};
   if (!Array.isArray(loteIds) || !loteIds.length || !loteIds.every(isText)) errors.loteIds = "Escolha pelo menos um lote";
-  for (const key of personFields) {
+  for (const key of saleFields) {
     const error = personChecks[key](client?.[key]);
     if (error) errors[key] = error;
   }
