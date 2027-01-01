@@ -11,8 +11,8 @@ test("mensagem de um lote", () => {
 
 *Quadra 7 - Lote 24* (300m²)
 
-*À vista:* R$ 24.000,00
-*A prazo:* entrada de R$ 2.400,00 e mais 48x de R$ 500,00`,
+*Total à vista:* R$ 24.000,00
+*Total a prazo:* entrada de R$ 2.400,00 mais 48x de R$ 500,00`,
   );
 });
 

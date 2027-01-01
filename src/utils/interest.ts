@@ -19,8 +19,8 @@ export function interestMessage(lotes: InterestLote[], plan: number) {
     "",
     ...lotes.map(({ label, size, price }) => `*${label}* (${sizeText(size)})${several ? `: ${money(price)}` : ""}`),
     "",
-    `*${several ? "Total à vista" : "À vista"}:* ${money(price)}`,
-    `*A prazo:* entrada de ${money(price / 10)} e mais ${plan}x de ${money(price / plan)}`,
+    `*Total à vista:* ${money(price)}`,
+    `*Total a prazo:* entrada de ${money(price / 10)} mais ${plan}x de ${money(price / plan)}`,
   ].join("\n");
 }
 
