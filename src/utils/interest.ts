@@ -11,7 +11,7 @@ type InterestLote = Pick<LotesDataInterface, "label" | "size" | "price" | "phase
 const sizeText = (size: string) => (/^vari[aá]vel$/i.test(size.trim()) ? "tamanho variável" : size);
 
 // O que o visitante escolheu no mapa, com os mesmos valores mostrados na tela. *Negrito* é do WhatsApp.
-export function interestMessage(lotes: InterestLote[], plans: number[]) {
+export function interestMessage(lotes: InterestLote[], plan: number) {
   const price = lotes.reduce((total, lote) => total + lote.price, 0);
   const several = lotes.length > 1;
   return [
@@ -20,12 +20,9 @@ export function interestMessage(lotes: InterestLote[], plans: number[]) {
     ...lotes.map(({ label, size, price }) => `*${label}* (${sizeText(size)})${several ? `: ${money(price)}` : ""}`),
     "",
     `*${several ? "Total à vista" : "À vista"}:* ${money(price)}`,
-    `*A prazo:* entrada de ${money(price / 10)} e mais`,
-    ...plans.map((plan) => `${plan}x de ${money(price / plan)}`),
-    "",
-    "As parcelas têm reajuste de 5% ao ano, a partir do segundo ano.",
+    `*A prazo:* entrada de ${money(price / 10)} e mais ${plan}x de ${money(price / plan)}`,
   ].join("\n");
 }
 
-export const interestLink = (lotes: InterestLote[], plans: number[]) =>
-  `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(interestMessage(lotes, plans))}`;
+export const interestLink = (lotes: InterestLote[], plan: number) =>
+  `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(interestMessage(lotes, plan))}`;

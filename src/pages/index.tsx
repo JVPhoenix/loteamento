@@ -11,6 +11,7 @@ import { Check, Images, MapPin, MessageCircle, X } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
 import { useState } from "react";
+import { twMerge } from "tailwind-merge";
 
 const structure = [
   "Rede elétrica completa",
@@ -26,6 +27,7 @@ const isFree = (lote: LotesDataInterface) => lote.situation === LotesStatus.Free
 function LotesSection() {
   const { lotesData } = useLotesData();
   const [phase, setPhase] = useState<1 | 2>(2);
+  const [chosenPlan, setChosenPlan] = useState(60);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const lotes = (lotesData ?? []).filter((lote) => lote.phase === phase).sort((a, b) => a.value - b.value);
@@ -33,6 +35,7 @@ function LotesSection() {
   const selected = free.filter(({ id }) => selectedIds.includes(id));
   const price = selected.reduce((total, lote) => total + lote.price, 0);
   const plans = phase === 1 ? [12, 24, 36, 48] : [12, 24, 36, 48, 60];
+  const plan = Math.min(chosenPlan, Math.max(...plans)); // a 1ª etapa vai só até 48
   const toggle = ({ id }: LotesDataInterface) =>
     setSelectedIds((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
 
@@ -79,21 +82,40 @@ function LotesSection() {
                   <Row label="Tamanho">{selected.map((lote) => lote.size).join(", ")}</Row>
                   <Row label="À vista">{money(price)}</Row>
                   <Row label="Entrada (10%)">{money(price / 10)}</Row>
-                  {plans.map((plan) => (
-                    <Row key={plan} label={`Mais ${plan} parcelas de`}>
-                      {money(price / plan)}
-                    </Row>
-                  ))}
                 </dl>
+                <fieldset>
+                  <legend className="mb-2 font-semibold">Em quantas parcelas você quer?</legend>
+                  <div className="flex flex-col gap-2">
+                    {plans.map((option) => (
+                      <label
+                        key={option}
+                        className={twMerge(
+                          "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2 hover:bg-raisedHover",
+                          option === plan && "border-yellow1 bg-yellow1/10 hover:bg-yellow1/10",
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="plan"
+                          className="h-5 w-5 shrink-0"
+                          checked={option === plan}
+                          onChange={() => setChosenPlan(option)}
+                        />
+                        {option} parcelas de
+                        <b className="ml-auto font-semibold">{money(price / option)}</b>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <p className="text-sm text-gray-300">
                   As parcelas têm reajuste de 5% ao ano, a partir do segundo ano.
                 </p>
                 <div>
-                  <a className={`${primaryButton} w-full`} href={interestLink(selected, plans)} target="_blank" rel="noreferrer">
+                  <a className={`${primaryButton} w-full`} href={interestLink(selected, plan)} target="_blank" rel="noreferrer">
                     <MessageCircle size={18} /> Tenho interesse
                   </a>
                   <p className="mt-2 text-sm text-gray-300">
-                    Abre o nosso WhatsApp com a mensagem pronta: os lotes escolhidos e os valores.
+                    Abre o nosso WhatsApp com a mensagem pronta: os lotes, os valores e a parcela que você escolheu.
                   </p>
                 </div>
                 <button type="button" className={secondaryButton} onClick={() => setSelectedIds([])}>
