@@ -6,6 +6,7 @@ import { Card, Field, money, PhaseTabs, primaryButton, Row, secondaryButton } fr
 import { useLotesData } from "@/context/LotesDataContext";
 import { LotesDataInterface, LotesStatus, PageSelector } from "@/types";
 import { contacts } from "@/utils/contacts";
+import { interestLink } from "@/utils/interest";
 import { Check, Images, MapPin, MessageCircle, X } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
@@ -87,9 +88,14 @@ function LotesSection() {
                 <p className="text-sm text-gray-300">
                   As parcelas têm reajuste de 5% ao ano, a partir do segundo ano.
                 </p>
-                <a className={primaryButton} href={contacts.whatsapp} target="_blank" rel="noreferrer">
-                  <MessageCircle size={18} /> Tenho interesse
-                </a>
+                <div>
+                  <a className={`${primaryButton} w-full`} href={interestLink(selected, plans)} target="_blank" rel="noreferrer">
+                    <MessageCircle size={18} /> Tenho interesse
+                  </a>
+                  <p className="mt-2 text-sm text-gray-300">
+                    Abre o nosso WhatsApp com a mensagem pronta: os lotes escolhidos e os valores.
+                  </p>
+                </div>
                 <button type="button" className={secondaryButton} onClick={() => setSelectedIds([])}>
                   <X size={18} /> Limpar escolha
                 </button>
