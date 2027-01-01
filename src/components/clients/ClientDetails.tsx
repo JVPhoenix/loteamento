@@ -157,7 +157,7 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
           ))
         }
         personAction={
-          isManager && (
+          isAdmin && (
             <button type="button" className={smallButton} onClick={() => open({ type: "person" })}>
               <Pencil size={16} /> Editar
               <span className="sr-only">dados do cliente</span>

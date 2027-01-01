@@ -1,5 +1,4 @@
 import { useClientsData } from "@/context/ClientsDataContext";
-import { useSession } from "@/context/SessionContext";
 import { ClientsDataInterface } from "@/types";
 import { digits } from "@/utils/login";
 import {
@@ -33,7 +32,6 @@ const toForm = ({ details, ...client }: ClientsDataInterface): Required<PersonCh
 
 export default function PersonModal({ client, onClose }: { client: ClientsDataInterface; onClose: () => void }) {
   const { clientsData, savePerson } = useClientsData();
-  const { isAdmin } = useSession();
   const [saved] = useState(() => toForm(client));
   const [form, setForm] = useState(saved);
   const [everyContract, setEveryContract] = useState(true);
@@ -83,12 +81,9 @@ export default function PersonModal({ client, onClose }: { client: ClientsDataIn
       <div className="flex flex-col gap-4">
         {field("name", "Nome completo")}
         <div className="grid gap-4 sm:grid-cols-2">
-          {field("cpf", "CPF", { inputMode: "numeric", disabled: !isAdmin }, maskCpf)}
-          {field("birth", "Data de nascimento", { type: "date", value: flip(form.birth), disabled: !isAdmin }, flip)}
+          {field("cpf", "CPF", { inputMode: "numeric" }, maskCpf)}
+          {field("birth", "Data de nascimento", { type: "date", value: flip(form.birth) }, flip)}
         </div>
-        {!isAdmin && (
-          <p className="-mt-2 text-sm text-gray-300">Só um administrador muda o CPF e o nascimento, porque são o acesso do cliente.</p>
-        )}
         {(change.cpf ?? change.birth) !== undefined && (
           <p role="status" className="-mt-2 text-sm text-gray-300">
             {others.length > 0 && !everyContract

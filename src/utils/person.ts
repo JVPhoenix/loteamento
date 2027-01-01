@@ -7,8 +7,6 @@ type PersonField = (typeof personFields)[number];
 export type PersonKey = PersonField | (typeof personDetails)[number];
 export type PersonChange = Partial<Record<PersonKey, string>>; // só o que mudou
 
-// São o login e a primeira senha do cliente
-export const adminFields: PersonKey[] = ["cpf", "birth"];
 // Valem só para o contrato em que estão. Os outros são da pessoa, e podem ir para todos os contratos dela.
 export const contractOnlyFields: PersonKey[] = ["digitalContract", "secondName", "secondDetails"];
 
