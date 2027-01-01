@@ -23,10 +23,12 @@ import {
 } from "../ui";
 import ContractRulesForm from "./ContractRulesForm";
 import ContractView from "./ContractView";
+import HistoryCard from "./HistoryCard";
 import PaymentModal from "./PaymentModal";
+import PersonModal from "./PersonModal";
 
 type Action =
-  | { type: "pay" | "access" | "obs" | "rules" | "close" | "reopen" }
+  | { type: "pay" | "person" | "access" | "obs" | "rules" | "close" | "reopen" }
   | { type: "editPayment" | "removePayment" | "editReceipt" | "removeReceipt"; index: number };
 
 const toIso = (date: string) => date.split("-").reverse().join("-");
@@ -154,6 +156,14 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
             )
           ))
         }
+        personAction={
+          isManager && (
+            <button type="button" className={smallButton} onClick={() => open({ type: "person" })}>
+              <Pencil size={16} /> Editar
+              <span className="sr-only">dados do cliente</span>
+            </button>
+          )
+        }
         obsAction={
           isManager && (
             <button type="button" className={smallButton} onClick={() => open({ type: "obs" })}>
@@ -188,6 +198,9 @@ export default function ClientDetails({ client }: { client: ClientsDataInterface
         }}
       />
 
+      {isManager && <HistoryCard client={client} />}
+
+      {action?.type === "person" && <PersonModal client={client} onClose={() => setAction(null)} />}
       {action?.type === "pay" && <PaymentModal client={client} onClose={() => setAction(null)} />}
       {action?.type === "editReceipt" && (
         <PaymentModal client={client} receipt={action.index} onClose={() => setAction(null)} />

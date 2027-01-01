@@ -126,6 +126,22 @@ model ContractTemplates {
   content Json // ContractTemplate, em utils/contractDocument.ts
 }
 
+type HistoryChange {
+  field  String
+  before String?
+  after  String?
+}
+
+// Quem mudou o quê em cada contrato. Nada aqui é apagado pelo site.
+model History {
+  id       String          @id @default(auto()) @map("_id") @db.ObjectId
+  clientId String          @db.ObjectId
+  at       DateTime
+  by       String
+  action   String
+  changes  HistoryChange[]
+}
+
 // Gastos do loteamento, para calcular o lucro de cada mês
 model Expenses {
   id           String @id @default(auto()) @map("_id") @db.ObjectId

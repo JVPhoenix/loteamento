@@ -37,6 +37,7 @@ const Figure = ({ label, value, detail }: { label: string; value: string; detail
 interface ContractViewInterface {
   client: ClientsDataInterface;
   actions?: ReactNode; // botões do painel
+  personAction?: ReactNode;
   obsAction?: ReactNode;
   rulesAction?: ReactNode;
   paymentAction?: (index: number) => ReactNode;
@@ -45,7 +46,7 @@ interface ContractViewInterface {
 
 // O contrato completo, igual para o cliente e para o painel
 export default function ContractView(props: ContractViewInterface) {
-  const { client, actions, obsAction, rulesAction, paymentAction, receiptAction } = props;
+  const { client, actions, personAction, obsAction, rulesAction, paymentAction, receiptAction } = props;
   const status = clientStatus(client);
   const calculated = status === "atrasado" || status === "regular";
   const overdue = overdueInstallments(client);
@@ -138,7 +139,7 @@ export default function ContractView(props: ContractViewInterface) {
           )}
         </Card>
 
-        <Card title="Cliente">
+        <Card title="Cliente" action={personAction}>
           <dl>
             <Row label="CPF">{client.cpf}</Row>
             <Row label="Nascimento">{client.birth.replaceAll("-", "/")}</Row>

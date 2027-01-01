@@ -1,11 +1,14 @@
 import { LotesStatus } from "@/types";
 import type { Sale } from "@/utils/sale";
+import type { Users } from "@prisma/client";
+import { firstName } from "./auth";
 import { db } from "./db";
 import { ConflictError, RequestError } from "./errors";
+import { recordAction } from "./history";
 import { joinStreets } from "./lotes";
 
 // Cadastra o cliente e marca os lotes como vendidos juntos: ou tudo é salvo, ou nada é.
-export function createSale({ loteIds, client }: Sale, soldBy: string) {
+export function createSale({ loteIds, client }: Sale, user: Users) {
   return db.$transaction(async (tx) => {
     const lotes = await tx.lotes.findMany({ where: { id: { in: loteIds } } });
     if (lotes.length !== loteIds.length || lotes.some((lote) => lote.situation === LotesStatus.Sold)) {
@@ -22,7 +25,7 @@ export function createSale({ loteIds, client }: Sale, soldBy: string) {
       where: { id: { in: loteIds }, situation: { not: LotesStatus.Sold } },
       data: {
         situation: LotesStatus.Sold,
-        reservedBy: soldBy,
+        reservedBy: firstName(user),
         reservedFor: client.name,
         reservedForContact: client.phone,
         reservedDate: new Date().toISOString(),
@@ -33,7 +36,7 @@ export function createSale({ loteIds, client }: Sale, soldBy: string) {
     // Lote, dimensão e etapa vêm do banco, na ordem em que foram escolhidos
     const chosen = loteIds.map((id) => lotes.find((lote) => lote.id === id)!);
     const street = joinStreets(chosen.map((lote) => lote.street));
-    return tx.clients.create({
+    const created = await tx.clients.create({
       data: {
         ...client,
         details: street ? { street } : undefined,
@@ -43,5 +46,7 @@ export function createSale({ loteIds, client }: Sale, soldBy: string) {
         price: client.price ?? chosen.reduce((total, lote) => total + lote.price, 0),
       },
     });
+    await recordAction(tx, user, [created.id], "Cadastrou a venda");
+    return created;
   });
 }

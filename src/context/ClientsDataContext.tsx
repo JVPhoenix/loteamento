@@ -1,6 +1,7 @@
 import { useSession } from "@/context/SessionContext";
 import { ClientsDataInterface, ContractDetails } from "@/types";
 import type { ContractRules } from "@/utils/contract";
+import type { PersonChange } from "@/utils/person";
 import { send } from "@/utils/request";
 import { usePathname } from "next/navigation";
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useState } from "react";
@@ -19,6 +20,7 @@ interface ClientsDataContextType {
   failed: boolean;
   reloadClients: () => Promise<void>;
   saveClient: (change: ClientChange) => Promise<string>;
+  savePerson: (body: { id: string; change: PersonChange; everyContract: boolean }) => Promise<string>;
   sendPayment: (method: "POST" | "PUT" | "DELETE", body: unknown) => Promise<string>;
 }
 
@@ -27,6 +29,7 @@ const ClientsDataContext = createContext<ClientsDataContextType>({
   failed: false,
   reloadClients: async () => undefined,
   saveClient: async () => "",
+  savePerson: async () => "",
   sendPayment: async () => "",
 });
 
@@ -79,6 +82,13 @@ export function ClientsDataContextProvider({ children }: PropsWithChildren) {
     return error;
   };
 
+  // O nome e o telefone também aparecem no mapa de lotes
+  const savePerson: ClientsDataContextType["savePerson"] = async (body) => {
+    const error = await send("/api/cadastro", "PUT", body);
+    await Promise.all([reloadClients(), reloadLotes()]);
+    return error;
+  };
+
   // Registra, corrige ou apaga um recebimento
   const sendPayment = async (method: "POST" | "PUT" | "DELETE", body: unknown) => {
     const error = await send("/api/pagamentos", method, body);
@@ -87,7 +97,7 @@ export function ClientsDataContextProvider({ children }: PropsWithChildren) {
   };
 
   return (
-    <ClientsDataContext.Provider value={{ clientsData, failed, reloadClients, saveClient, sendPayment }}>
+    <ClientsDataContext.Provider value={{ clientsData, failed, reloadClients, saveClient, savePerson, sendPayment }}>
       {children}
     </ClientsDataContext.Provider>
   );

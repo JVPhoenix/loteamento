@@ -2,6 +2,7 @@ import { MANAGERS, requireRole, STAFF } from "@/server/auth";
 import { db } from "@/server/db";
 import { ConflictError, RequestError } from "@/server/errors";
 import { handler } from "@/server/handler";
+import { recordChange } from "@/server/history";
 import { releaseLotes, retakeLotes } from "@/server/lotes";
 import { UserRoles } from "@/types";
 import { isValidRules, paidInstallments } from "@/utils/contract";
@@ -59,6 +60,8 @@ export default handler({
         where: { id },
         data: { obs, status, rules, paymentList, details: details && cleanDetails(details) },
       });
+
+      await recordChange(tx, user, before, client);
 
       // Status vazio é de cadastros antigos e vale como ativo
       const wasActive = before.status !== false;

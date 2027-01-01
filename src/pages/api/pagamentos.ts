@@ -1,4 +1,4 @@
-import { firstName, MANAGERS, requireRole } from "@/server/auth";
+import { MANAGERS, requireRole } from "@/server/auth";
 import { RequestError } from "@/server/errors";
 import { handler } from "@/server/handler";
 import { changePayment, registerPayment } from "@/server/payments";
@@ -23,17 +23,16 @@ const position = (body: any): number => {
 export default handler({
   POST: async (req) => {
     const user = await requireRole(req, MANAGERS);
-    const [id, receipts] = contract(req.body);
-    return registerPayment(id, receipts, payment(req.body), firstName(user));
+    return registerPayment(user, ...contract(req.body), payment(req.body));
   },
 
   PUT: async (req) => {
-    await requireRole(req, MANAGERS);
-    return changePayment(...contract(req.body), position(req.body), payment(req.body));
+    const user = await requireRole(req, MANAGERS);
+    return changePayment(user, ...contract(req.body), position(req.body), payment(req.body));
   },
 
   DELETE: async (req) => {
-    await requireRole(req, MANAGERS);
-    return changePayment(...contract(req.body), position(req.body));
+    const user = await requireRole(req, MANAGERS);
+    return changePayment(user, ...contract(req.body), position(req.body));
   },
 });

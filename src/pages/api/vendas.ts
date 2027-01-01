@@ -1,4 +1,4 @@
-import { firstName, MANAGERS, requireRole } from "@/server/auth";
+import { MANAGERS, requireRole } from "@/server/auth";
 import { RequestError } from "@/server/errors";
 import { handler } from "@/server/handler";
 import { createSale } from "@/server/sales";
@@ -12,6 +12,6 @@ export default handler({
     }
     const sale = saleBody(req.body);
     if (new Set(sale.loteIds).size !== sale.loteIds.length) throw new RequestError(400, "Há um lote repetido na venda");
-    return createSale(sale, firstName(user));
+    return createSale(sale, user);
   },
 });
